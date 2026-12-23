@@ -1,0 +1,152 @@
+using UnityEngine;
+
+
+namespace Billiards
+{
+    // Simplified 8-ball for two players.
+    public sealed class PoolRules
+    {
+        public int    Current    { get; private set; }
+        public int    Winner     { get; private set; } = -1;
+        public bool   BallInHand { get; set; }
+        public bool   Break      { get; private set; } = true;
+        public string Message    { get; private set; } = "Player 1 to break";
+
+
+
+        // 0 = open table, 1 = solids, 2 = stripes
+        private readonly int[] _groups = new int[2];
+
+
+
+        public static int GroupOf(int number) => (number == 0 || number == 8) ? 0 : number < 8 ? 1 : 2;
+
+
+        public string GroupName(int player)   => _groups[player] == 1 ? "Solids"
+                                               : _groups[player] == 2 ? "Stripes" : "Open";
+
+        public void Resolve(PoolPhysics table)
+        {
+            var potted = table.PottedThisShot;
+
+            int first   = table.FirstHit;
+            int me      = Current;
+            int mine    = _groups[me];
+            int other   = 1 - me;
+            int ownLeft = 0;
+
+            foreach (Ball b in table.Balls)
+            {
+                if (mine != 0 && GroupOf(b.Number) == mine && (!b.Potted || potted.Contains(b.Number)))
+                {
+                    ownLeft++;
+                }
+            }
+
+            bool onEight = (mine != 0) && (ownLeft == 0);
+
+            string foul = null;
+
+            if (potted.Contains(0))
+            {
+                foul = "Cue ball scratched";
+            }
+            else if (first < 0)
+            {
+                foul = "No ball hit";
+            }
+            else if (onEight && first != 8)
+            {
+                foul = "Must hit the 8 first";
+            }
+            else if (!onEight && mine != 0 && GroupOf(first) != mine)
+            {
+                foul = "Wrong ball hit first";
+            }
+            else if (mine == 0 && !Break && first == 8)
+            {
+                foul = "8 hit first on an open table";
+            }
+
+            if (potted.Contains(8))
+            {
+                if (!Break)
+                {
+                    Winner  = (onEight && foul == null) ? me : other;
+                    Message = $"Player {Winner + 1} wins!   Press R to play again";
+
+                    return;
+                }
+
+                Respot(table, 8);
+            }
+
+            bool keepTurn = false;
+
+            foreach (int number in potted)
+            {
+                int group = GroupOf(number);
+
+                if (group == 0 || foul != null)
+                {
+                    continue;
+                }
+
+                if (_groups[me] == 0 && !Break)
+                {
+                    _groups[me]    = group;
+                    _groups[other] = 3 - group;
+                }
+
+                if (_groups[me] == 0 || _groups[me] == group)
+                {
+                    keepTurn = true;
+                }
+            }
+
+            Break = false;
+
+            if (foul != null)
+            {
+                Current    = other;
+                BallInHand = true;
+
+                Respot(table, 0);
+                Message = $"{foul}. Player {Current + 1} has ball in hand:  Click to place";
+
+                return;
+            }
+
+            if (!keepTurn)
+            {
+                Current = other;
+            }
+
+            Message = $"Player {Current + 1} " + (keepTurn ? " shoots again" : " to shoot");
+
+        }   // Resolve()
+
+
+        static void Respot(PoolPhysics table, int number)
+        {
+            if (!table.Balls[number].Potted && number != 0)
+            {
+                return;
+            }
+
+            float   side = (number == 0) ? -1f : 1f;
+            Vector2 spot = new(PoolPhysics.HalfLength * 0.5f * side, 0f);
+
+            for (int i = 0; i < 40 && !table.IsFree(spot, number); i++)
+            {
+                spot.x += PoolPhysics.Radius * 0.5f * side;
+            }
+
+            table.Place(number, spot);
+
+        }   // Respot()
+
+
+    }   // class PoolRules
+
+}   // namespace Billiards

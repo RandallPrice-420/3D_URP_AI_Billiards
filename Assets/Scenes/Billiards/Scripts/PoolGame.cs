@@ -1,0 +1,725 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+
+
+namespace Billiards
+{
+    // Builds the table at runtime, reads input and mirrors the simulation.
+    public sealed class PoolGame : MonoBehaviour
+    {
+        public PoolRules   Rules { get; private set; }
+        public PoolPhysics Table { get; private set; }
+
+
+
+        private const float MaxShotSpeed     = 75f;
+        private const float AimSensitivity   = 2f;
+        private const float PowerSensitivity = 0.04f;
+        private const float PlaceSensitivity = 0.25f;
+        private const float FieldOfView      = 50f;
+        private const float TablePitch       = 45f;
+        private const float FitMargin        = 0.86f;    // Fraction of the screen the table may fill.
+        private const int   GuideBounces     = 2;        // Cushion rebounds shown by the aim lines.
+
+        private readonly Vector2[]   lastPos = new Vector2[16];
+        private readonly Transform[] views   = new Transform[16];
+
+        private float        aimAngle;
+        private Material     baseMaterial;
+        private Camera       cam;
+        private bool         charging;
+        private Transform    cue;
+        private LineRenderer guide;
+        private Text         hud;
+        private Vector2      placeTarget;
+        private float        power;
+        private float        settle;
+        private bool         shotRunning;
+        private string       shownHud;
+        private LineRenderer targetGuide;
+        private bool         topView;
+        private bool         wasPlacing;
+
+
+
+        // Fires the cue ball. Power is 0..1.
+        public bool Shoot(Vector2 direction, float strength)
+        {
+            if (shotRunning || Rules.Winner >= 0 || Rules.BallInHand)
+            {
+                return false;
+            }
+
+            Table.BeginShot();
+
+            shotRunning             = true;
+            Table.Balls[0].Velocity = direction.normalized * (Mathf.Clamp01(strength) * MaxShotSpeed);
+
+            return true;
+
+        }   // Shoot()
+
+
+
+        private void Aim()
+        {
+            if (Input.GetMouseButtonDown(0))
+            {
+                charging = true;
+            }
+
+            if (charging)
+            {
+                power = Mathf.Clamp01(power - Input.GetAxis("Mouse Y") * PowerSensitivity);
+
+                if (!Input.GetMouseButtonUp(0))
+                {
+                    return;
+                }
+
+                if (power > 0.02f)
+                {
+                    Shoot(AimDirection, power);
+                }
+
+                charging = false;
+                power    = 0f;
+            }
+            else if (topView)
+            {
+                if (!MouseOnTable(out Vector2 point))
+                {
+                    return;
+                }
+
+                Vector2 to = point - Table.Balls[0].Position;
+                aimAngle   = Mathf.Atan2(to.y, to.x);
+            }
+            else
+            {
+                float fine = (Input.GetKey(KeyCode.LeftShift))
+                           ? 0.2f
+                           : 1.0f;
+
+                aimAngle  -= Input.GetAxis("Mouse X") * AimSensitivity * fine * Mathf.Deg2Rad;
+            }
+
+        }   // Aim()
+
+
+        private Vector2 AimDirection => new(Mathf.Cos(aimAngle), Mathf.Sin(aimAngle));
+
+
+        private void BuildAimAids()
+        {
+            guide       = NewGuide("Aim Guide",    Color.white);
+            targetGuide = NewGuide("Target Guide", new Color(1f, 0.85f, 0.2f));
+
+            cue = new GameObject("Cue").transform;
+            cue.SetParent(transform);
+
+            Transform stick = Shape(PrimitiveType.Cylinder,
+                                    "Stick",
+                                    Vector3.zero,
+                                    new Vector3(0.16f, 4f, 0.16f),
+                                    NewMaterial(new Color(0.75f, 0.55f, 0.3f), 0.5f));
+
+            stick.SetParent(cue, false);
+            stick.SetLocalPositionAndRotation(new Vector3(0f, 0f, -4f), Quaternion.Euler(90f, 0f, 0f));
+
+        }   // BuildAimAids()
+
+
+        private void BuildBalls()
+        {
+            Color[] colors =
+            {
+                Color.white,
+                new(0.95f, 0.75f, 0.05f),
+                new(0.08f, 0.22f, 0.75f),
+                new(0.80f, 0.08f, 0.08f),
+                new(0.35f, 0.10f, 0.55f),
+                new(0.95f, 0.40f, 0.05f),
+                new(0.05f, 0.55f, 0.25f),
+                new(0.45f, 0.05f, 0.10f),
+                new(0.03f, 0.03f, 0.03f)
+            };
+
+            for (int i = 0; i < views.Length; i++)
+            {
+                Color     color    = colors[i <= 8 ? i : i - 8];
+                Material  material = NewMaterial(Color.white, 0.8f);
+
+                Texture2D texture  = new(1, 8)
+                {
+                    filterMode = FilterMode.Point,
+                    wrapMode   = TextureWrapMode.Clamp
+                };
+
+                for (int y = 0; y < 8; y++)
+                {
+                    texture.SetPixel(0, y, (i > 8 && (y < 2 || y > 5))
+                                            ? Color.white
+                                            : color);
+                }
+
+                texture.Apply();
+                material.SetTexture("_BaseMap", texture);
+
+                views  [i] = Shape(PrimitiveType.Sphere,
+                                   "Ball " + i,
+                                   ToWorld(Table.Balls[i].Position),
+                                   Vector3.one * (PoolPhysics.Radius * 2f),
+                                   material);
+
+                lastPos[i] = Table.Balls[i].Position;
+            }
+
+        }   // BuildBalls()
+
+
+        private void BuildHud()
+        {
+            var canvas = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler));
+
+            canvas.transform.SetParent(transform);
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+
+            CanvasScaler scaler        = canvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+
+            hud           = new GameObject("Status").AddComponent<Text>();
+            hud.font      = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            hud.fontSize  = 30;
+            hud.alignment = TextAnchor.UpperCenter;
+            hud.transform.SetParent(canvas.transform, false);
+
+            RectTransform rect    = hud.rectTransform;
+            rect.anchorMax        = Vector2.one;
+            rect.anchorMin        = new Vector2(0.0f,   1f);
+            rect.pivot            = new Vector2(0.5f,   1f);
+            rect.sizeDelta        = new Vector2(0.0f, 150f);
+            rect.anchoredPosition = new Vector2(0.0f, -20f);
+
+        }   // BuildHud()
+
+
+        private void BuildTable()
+        {
+            const float length = PoolPhysics.HalfLength;
+            const float width  = PoolPhysics.HalfWidth;
+
+            Material felt = NewMaterial(new Color(0.04f, 0.38f, 0.22f), 0.05f);
+            Material wood = NewMaterial(new Color(0.28f, 0.13f, 0.06f), 0.4f);
+            Material hole = NewMaterial(Color.black, 0f);
+
+            Shape(PrimitiveType.Cube, 
+                  "Felt",
+                  new Vector3(0f, -0.25f, 0f),
+                  new Vector3(2f * length, 0.5f, 2f * width),
+                  felt);
+
+            foreach (float z in new[] { -width - 0.7f, width + 0.7f })
+            {
+                Shape(PrimitiveType.Cube,
+                      "Rail",
+                      new Vector3(0f, 0f, z),
+                      new Vector3(2f * length + 2.8f, 0.8f, 1.4f),
+                      wood);
+            }
+
+            foreach (float x in new[] { -length - 0.7f, length + 0.7f })
+            {
+                Shape(PrimitiveType.Cube,
+                      "Rail",
+                      new Vector3(x, 0f, 0f),
+                      new Vector3(1.4f, 0.8f, 2f * width),
+                      wood);
+            }
+
+            for (int i = 0; i < PoolPhysics.Pockets.Length; i++)
+            {
+                float size = 2f * ((i == 1 || i == 4)
+                           ? PoolPhysics.SideCapture 
+                           : PoolPhysics.CornerCapture);
+
+                Shape(PrimitiveType.Cylinder,
+                      "Pocket",
+                      ToWorld(PoolPhysics.Pockets[i], 0.21f),
+                      new Vector3(size, 0.2f, size),
+                      hole);
+            }
+
+        }   // BuildTable()
+
+
+        private void FixedUpdate()
+        {
+            if (!shotRunning)
+            {
+                return;
+            }
+
+            Table.Step(Time.fixedDeltaTime);
+
+            if (Table.Moving)
+            {
+                return;
+            }
+
+            shotRunning = false;
+            Rules.Resolve(Table);
+
+        }   // FixedUpdate()
+
+
+        private void LateUpdate()
+        {
+            cam.orthographic = topView;
+
+            bool overview = (Rules.BallInHand) || (Rules.Winner >= 0);
+
+            // Counts up while aiming, easing the camera back behind the cue ball after a shot or placement.
+            settle = (topView || overview || shotRunning)
+                   ? 0f
+                   : Mathf.Min(1f, settle + Time.deltaTime);
+
+            if (topView)
+            {
+                cam.orthographicSize = Mathf.Max(8.5f, 15f / cam.aspect);
+                cam.transform.SetPositionAndRotation(new Vector3(0f, 30f, 0f), Quaternion.Euler(90f, 0f, 0f));
+
+                return;
+            }
+
+            Vector3 forward = ToWorld(AimDirection, 0f);
+            Vector3 target;
+            Vector3 look;
+            float   rate;
+
+            if (overview)
+            {
+                // Fixed view while placing the cue ball, so the camera never chases it.
+                FitTable(0f, out target, out look);
+                rate = 3f;
+            }
+            else if (shotRunning)
+            {
+                // Keep the shot heading and pull back until the whole table is in sight.
+                FitTable(Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg, out target, out look);
+                rate = 1.5f;
+            }
+            else
+            {
+                Vector3 focus = ToWorld(Table.Balls[0].Position);
+                target        = focus - forward * 9f + Vector3.up * 4.5f;
+                look          = focus + forward * 3f;
+                rate          = Mathf.Lerp(2.5f, 12f, settle);
+            }
+
+            float blend = 1f - Mathf.Exp(-rate * Time.deltaTime);
+
+            cam.fieldOfView        = FieldOfView;
+            cam.transform.position = Vector3   .Lerp (cam.transform.position, target, blend);
+            cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, Quaternion.LookRotation(look - cam.transform.position), blend);
+
+        }   // LateUpdate()
+
+
+        // Camera position at the given heading from which all four outer rail corners are on screen.
+        private void FitTable(float yaw, out Vector3 position, out Vector3 look)
+        {
+            const float x = PoolPhysics.HalfLength + 1.4f;
+            const float z = PoolPhysics.HalfWidth  + 1.4f;
+
+            Quaternion rotation = Quaternion.Euler(TablePitch, yaw, 0f);
+            Quaternion toCamera = Quaternion.Inverse(rotation);
+            float      tanY     = Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad) * FitMargin;
+            float      tanX     = tanY * cam.aspect;
+            float      distance = 0f;
+
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 corner = toCamera * new Vector3((i & 1) == 0 ? -x : x, 0.4f, (i & 2) == 0 ? -z : z);
+
+                distance = Mathf.Max(distance,
+                                     Mathf.Abs(corner.x) / tanX - corner.z,
+                                     Mathf.Abs(corner.y) / tanY - corner.z);
+            }
+
+            position = rotation * Vector3.back * distance;
+            look     = Vector3.zero;
+
+        }   // FitTable()
+
+
+        private bool MouseOnTable(out Vector2 point)
+        {
+            Ray     ray   = cam.ScreenPointToRay(Input.mousePosition);
+            Plane   plane = new(Vector3.up, new Vector3(0f, PoolPhysics.Radius, 0f));
+            bool    hit   = plane.Raycast(ray, out float distance);
+            Vector3 world = ray.GetPoint(distance);
+            point         = new Vector2(world.x, world.z);
+
+            return hit;
+
+        }   // MouseOnTable()
+
+
+        private LineRenderer NewGuide(string name, Color color)
+        {
+            LineRenderer line      = new GameObject(name).AddComponent<LineRenderer>();
+            line.sharedMaterial    = NewMaterial(color, 0f);
+            line.widthMultiplier   = 0.05f;
+            line.positionCount     = 2;
+            line.shadowCastingMode = ShadowCastingMode.Off;
+            line.transform.SetParent(transform);
+
+            return line;
+
+        }   // NewGuide()
+
+
+        private Material NewMaterial(Color color, float smoothness)
+        {
+            Material material = new(baseMaterial);
+
+            material.SetColor("_BaseColor",  color);
+            material.SetFloat("_Smoothness", smoothness);
+
+            return material;
+
+        }   // NewMaterial()
+
+
+        private void PlaceCueBall()
+        {
+            if (topView)
+            {
+                if (!MouseOnTable(out Vector2 point))
+                {
+                    return;
+                }
+
+                placeTarget = point;
+            }
+            else
+            {
+                // Relative movement: the camera is fixed, so mouse right is +X and mouse up is +Z.
+                float speed = (Input.GetKey(KeyCode.LeftShift))
+                            ? PlaceSensitivity * 0.2f
+                            : PlaceSensitivity;
+
+                const float x = PoolPhysics.HalfLength - PoolPhysics.Radius;
+                const float y = PoolPhysics.HalfWidth  - PoolPhysics.Radius;
+
+                placeTarget  += new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * speed;
+                placeTarget.x = Mathf.Clamp(placeTarget.x, -x, x);
+                placeTarget.y = Mathf.Clamp(placeTarget.y, -y, y);
+            }
+
+            if (!Table.IsFree(placeTarget, 0))
+            {
+                return;
+            }
+
+            Table.Place(0, placeTarget);
+
+            if (Input.GetMouseButtonDown(0))
+            {
+                Rules.BallInHand = false;
+            }
+
+        }   // PlaceCueBall()
+
+
+        private void Restart()
+        {
+
+            aimAngle    = 0f;
+            charging    = false;
+            power       =  0f;
+            shotRunning = false;
+            wasPlacing  = false;
+            Rules       = new PoolRules();
+
+            Table.Rack();
+
+        }   // Restart()
+
+
+        private Transform Shape(PrimitiveType type, string name, Vector3 position, Vector3 scale, Material material)
+        {
+            GameObject go = GameObject.CreatePrimitive(type);
+            go.name       = name;
+
+            Destroy(go.GetComponent<Collider>());
+
+            go.transform.SetParent(transform);
+            go.transform.position   = position;
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = material;
+
+            return go.transform;
+
+        }   // Shape()
+
+
+        private void Start()
+        {
+            baseMaterial        = GraphicsSettings.currentRenderPipeline.defaultMaterial;
+            cam                 = Camera.main;
+            cam.nearClipPlane   = 0.1f;
+            cam.clearFlags      = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.07f, 0.08f, 0.1f);
+            Rules               = new PoolRules();
+            Table               = new PoolPhysics();
+
+            BuildTable();
+            BuildBalls();
+            BuildAimAids();
+            BuildHud();
+
+        }   // Start()
+
+
+        private void SyncBalls()
+        {
+            for (int i = 0; i < views.Length; i++)
+            {
+                Ball ball = Table.Balls[i];
+
+                if (views[i].gameObject.activeSelf == ball.Potted)
+                {
+                    views[i].gameObject.SetActive(!ball.Potted);
+                }
+
+                Vector2 delta     = ball.Position - lastPos[i];
+                lastPos[i]        = ball.Position;
+                views[i].position = ToWorld(ball.Position);
+                float distance    = delta.magnitude;
+
+                if (distance > 0.0001f && distance < 2f)
+                {
+                    views[i].Rotate(Vector3.Cross(Vector3.up,
+                                    ToWorld(delta, 0f)),
+                                    distance / PoolPhysics.Radius * Mathf.Rad2Deg,
+                                    Space.World);
+                }
+            }
+
+        }   // SyncBalls()
+
+
+        private static Vector3 ToWorld(Vector2 p, float height = PoolPhysics.Radius) => new(p.x, height, p.y);
+
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.R))
+            {
+                Restart();
+            }
+
+            if (Input.GetKeyDown(KeyCode.Tab))
+            {
+                topView = !topView;
+            }
+
+            bool placing = (Rules.BallInHand) && (Rules.Winner < 0);
+            bool aiming  = (!shotRunning) && (!placing) && (Rules.Winner < 0);
+
+            // Stays locked in 3D view so that relocking never causes a mouse jump.
+            Cursor.lockState = (topView)
+                             ? CursorLockMode.None
+                             : CursorLockMode.Locked;
+
+            if (placing && !wasPlacing)
+            {
+                placeTarget = Table.Balls[0].Position;
+            }
+
+            wasPlacing = placing;
+
+            if (placing)
+            {
+                PlaceCueBall();
+            }
+            else if (aiming)
+            {
+                Aim();
+            }
+            else
+            {
+                charging = false;
+                power    = 0f;
+            }
+
+            SyncBalls();
+            UpdateAimAids(aiming);
+            UpdateHud();
+
+        }   // Update()
+
+
+        // Draws a ball's path, rebounding off cushions. Returns the ball it strikes, or -1.
+        private int Trace(LineRenderer line, Vector2 point, Vector2 dir, int self, out Vector2 end)
+        {
+            const float x = PoolPhysics.HalfLength - PoolPhysics.Radius;
+            const float y = PoolPhysics.HalfWidth  - PoolPhysics.Radius;
+
+            line.positionCount = 1;
+            line.SetPosition(0, ToWorld(point));
+
+            int hit = -1;
+
+            for (int bounce = 0; bounce <= GuideBounces; bounce++)
+            {
+                // The cue ball (0) is ignored for the struck ball, as it will have moved.
+                float length = Travel(point, dir, self, 0, out hit);
+                bool  potted = false;
+
+                for (int i = 0; i < PoolPhysics.Pockets.Length; i++)
+                {
+                    float capture = (i == 1 || i == 4)
+                                  ? PoolPhysics.SideCapture
+                                  : PoolPhysics.CornerCapture;
+
+                    Vector2 to     = PoolPhysics.Pockets[i] - point;
+                    float   along  = Vector2.Dot(to, dir);
+                    float   square = capture * capture - (to.sqrMagnitude - along * along);
+
+                    if (along > 0f && square > 0f && along - Mathf.Sqrt(square) < length)
+                    {
+                        length = Mathf.Max(0f, along - Mathf.Sqrt(square));
+                        potted = true;
+                        hit    = -1;
+                    }
+                }
+
+                point += dir * length;
+                line.positionCount++;
+                line.SetPosition(line.positionCount - 1, ToWorld(point));
+
+                if (potted || hit >= 0)
+                {
+                    break;
+                }
+
+                // Same rebound as the simulation: the cushion takes some speed off the reversed axis.
+                if (Mathf.Abs(point.x) >= x - 0.001f && dir.x * point.x > 0f)
+                {
+                    dir.x *= -PoolPhysics.CushionBounce;
+                }
+
+                if (Mathf.Abs(point.y) >= y - 0.001f && dir.y * point.y > 0f)
+                {
+                    dir.y *= -PoolPhysics.CushionBounce;
+                }
+
+                dir.Normalize();
+            }
+
+            end = point;
+
+            return hit;
+
+        }   // Trace()
+
+
+        // Distance a ball centre can travel before touching a cushion or another ball (hit = -1 for none).
+        private float Travel(Vector2 origin, Vector2 dir, int self, int ignore, out int hit)
+        {
+            float length = 40f;
+            hit          = -1;
+
+            if (Mathf.Abs(dir.x) > 0.0001f)
+            {
+                length = Mathf.Min(length, (Mathf.Sign(dir.x) * (PoolPhysics.HalfLength - PoolPhysics.Radius) - origin.x) / dir.x);
+            }
+
+            if (Mathf.Abs(dir.y) > 0.0001f)
+            {
+                length = Mathf.Min(length, (Mathf.Sign(dir.y) * (PoolPhysics.HalfWidth - PoolPhysics.Radius) - origin.y) / dir.y);
+            }
+
+            for (int i = 0; i < Table.Balls.Length; i++)
+            {
+                Ball ball = Table.Balls[i];
+
+                if (ball.Potted || i == self || i == ignore)
+                {
+                    continue;
+                }
+
+                Vector2 to     = ball.Position - origin;
+                float   along  = Vector2.Dot(to, dir);
+                float   square = 4f * PoolPhysics.Radius * PoolPhysics.Radius - (to.sqrMagnitude - along * along);
+
+                if (along > 0f && square > 0f && along - Mathf.Sqrt(square) < length)
+                {
+                    length = along - Mathf.Sqrt(square);
+                    hit    = i;
+                }
+            }
+
+            return Mathf.Max(0f, length);
+
+        }   // Travel()
+
+
+        private void UpdateAimAids(bool aiming)
+        {
+            cue  .gameObject.SetActive(aiming);
+            guide.enabled       = aiming;
+            targetGuide.enabled = false;
+
+            if (!aiming)
+            {
+                return;
+            }
+
+            Vector2 origin = Table.Balls[0].Position;
+            Vector2 dir    = AimDirection;
+            int     hit    = Trace(guide, origin, dir, 0, out Vector2 contact);
+
+            if (hit >= 0)
+            {
+                // The struck ball leaves along the line joining the two centres at contact.
+                Vector2 start = Table.Balls[hit].Position;
+
+                targetGuide.enabled = true;
+                Trace(targetGuide, start, (start - contact).normalized, hit, out _);
+            }
+
+            Vector3 forward = ToWorld(dir, 0f);
+
+            cue.SetPositionAndRotation(ToWorld(origin) - forward * (0.5f + power * 3f) + Vector3.up * 0.15f,
+                                       Quaternion.LookRotation(forward) * Quaternion.Euler(4f, 0f, 0f));
+
+        }   // UpdateAimAids()
+
+
+        private void UpdateHud()
+        {
+            string text = $"{Rules.Message} Player 1: {Rules.GroupName(0)}    "         +
+                                          $"Player 2: {Rules.GroupName(1)}    "         +
+                                          $"Power: {Mathf.RoundToInt(power * 100f)}%\n" +
+                                           "Mouse: aim | Hold left button and pull down: power | Tab: view | R: restart";
+
+            if (text == shownHud)
+            {
+                return;
+            }
+
+            shownHud = text;
+            hud.text = text;
+
+        }   // UpdateHud()
+
+
+    }   // class PoolGame
+
+}   // namespace Billiards
