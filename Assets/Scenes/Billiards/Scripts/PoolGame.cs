@@ -9,18 +9,22 @@ namespace Billiards
     {
         public PoolRules   Rules { get; private set; }
         public PoolPhysics Table { get; private set; }
+        public PoolAudio   Audio { get; private set; }
+        public UiTheme     Theme => theme;
+
+        [SerializeField] private UiTheme theme;
+
+        private int  currentBreaker;
+        private bool playing;
 
 
 
-        private const float MaxShotSpeed     = 75f;
-        private const float AimSensitivity   = 2f;
         private const float PowerSensitivity = 0.04f;
-        private const float PlaceSensitivity = 0.25f;
         private const float FieldOfView      = 50f;
-        private const float TablePitch       = 45f;
         private const float FitMargin        = 0.76f;    // Fraction of the screen the table may fill.
+        private const float PlaceSensitivity = 0.25f;
         private const int   RingSegments     = 32;
-        private const int   GuideBounces     = 2;        // Cushion rebounds shown by the aim lines.
+        private const float TablePitch       = 45f;
 
         private readonly Vector2[]   lastPos = new Vector2[16];
         private readonly Transform[] views   = new Transform[16];
@@ -56,11 +60,48 @@ namespace Billiards
             Table.BeginShot();
 
             shotRunning             = true;
-            Table.Balls[0].Velocity = direction.normalized * (Mathf.Clamp01(strength) * MaxShotSpeed);
+            Table.Balls[0].Velocity = direction.normalized * (Mathf.Clamp01(strength) * GameSettings.Get(Setting.CuePower));
+            Audio.Strike(strength);
 
             return true;
 
         }   // Shoot()
+
+
+        // Menus turn input and the simulation off.
+        public void SetPlaying(bool value)
+        {
+            playing  = value;
+            charging = false;
+            power    = 0f;
+
+            if (!value)
+            {
+                Cursor.lockState = CursorLockMode.None;
+            }
+
+        }   // SetPlaying()
+
+
+        public void SetHudVisible(bool visible) => hud.SetVisible(visible);
+
+
+        public void StartRack(int breaker)
+        {
+            currentBreaker = breaker;
+            topView        = GameSettings.IsOn(Setting.TopDownStart);
+            Restart();
+
+        }   // StartRack()
+
+
+        public void ApplySettings()
+        {
+            Table.BallBounce    = GameSettings.Get(Setting.BallBounce);
+            Table.CushionBounce = GameSettings.Get(Setting.RailBounce);
+            Table.RollDecel     = GameSettings.Get(Setting.Friction);
+
+        }   // ApplySettings()
 
 
 
@@ -104,7 +145,7 @@ namespace Billiards
                            ? 0.2f
                            : 1.0f;
 
-                aimAngle  -= Input.GetAxis("Mouse X") * AimSensitivity * fine * Mathf.Deg2Rad;
+                aimAngle  -= Input.GetAxis("Mouse X") * GameSettings.Get(Setting.AimSensitivity) * fine * Mathf.Deg2Rad;
             }
 
         }   // Aim()
@@ -190,7 +231,7 @@ namespace Billiards
                 textures[i] = (Texture2D)views[i].GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap");
             }
 
-            hud = new PoolHud(transform, textures);
+            hud = new PoolHud(transform, textures, theme);
 
         }   // BuildHud()
 
@@ -229,7 +270,7 @@ namespace Billiards
                 Ball ball   = Table.Balls[i];
                 bool target = onEight ? i == 8 : group != 0 && PoolRules.GroupOf(i) == group;
 
-                rings[i].enabled = target && !ball.Potted && (Rules.Winner < 0);
+                rings[i].enabled = target && !ball.Potted && (Rules.Winner < 0) && GameSettings.IsOn(Setting.TargetRings);
 
                 if (rings[i].enabled)
                 {
@@ -292,12 +333,22 @@ namespace Billiards
 
         private void FixedUpdate()
         {
-            if (!shotRunning)
+            if (!playing || !shotRunning)
             {
                 return;
             }
 
-            Table.Step(Time.fixedDeltaTime);
+            int pottedBefore = Table.PottedThisShot.Count;
+
+            Table.Step(Time.fixedDeltaTime * GameSettings.Get(Setting.BallSpeed));
+
+            Audio.Click(Table.BallImpact);
+            Audio.Cushion(Table.CushionImpact);
+
+            if (Table.PottedThisShot.Count > pottedBefore)
+            {
+                Audio.Pocket();
+            }
 
             if (Table.Moving)
             {
@@ -479,7 +530,7 @@ namespace Billiards
             power       =  0f;
             shotRunning = false;
             wasPlacing  = false;
-            Rules       = new PoolRules();
+            Rules       = new PoolRules(currentBreaker);
 
             Table.Rack();
 
@@ -503,8 +554,9 @@ namespace Billiards
         }   // Shape()
 
 
-        private void Start()
+        private void Awake()
         {
+            Audio               = gameObject.AddComponent<PoolAudio>();
             baseMaterial        = GraphicsSettings.currentRenderPipeline.defaultMaterial;
             cam                 = Camera.main;
             cam.nearClipPlane   = 0.1f;
@@ -518,8 +570,9 @@ namespace Billiards
             BuildAimAids();
             BuildRings();
             BuildHud();
+            ApplySettings();
 
-        }   // Start()
+        }   // Awake()
 
 
         private void SyncBalls()
@@ -555,7 +608,17 @@ namespace Billiards
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.R))
+            if (!playing)
+            {
+                SyncBalls();
+                UpdateAimAids(false);
+                UpdateRings();
+                hud.Refresh(Rules, Table, aimBall, shotRunning, power);
+
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.R) && Rules.Winner < 0)
             {
                 Restart();
             }
@@ -613,7 +676,9 @@ namespace Billiards
 
             int hit = -1;
 
-            for (int bounce = 0; bounce <= GuideBounces; bounce++)
+            int bounces = Mathf.RoundToInt(GameSettings.Get(Setting.AimBounces));
+
+            for (int bounce = 0; bounce <= bounces; bounce++)
             {
                 // The cue ball (0) is ignored for the struck ball, as it will have moved.
                 float length = Travel(point, dir, self, 0, out hit);
@@ -649,12 +714,12 @@ namespace Billiards
                 // Same rebound as the simulation: the cushion takes some speed off the reversed axis.
                 if (Mathf.Abs(point.x) >= x - 0.001f && dir.x * point.x > 0f)
                 {
-                    dir.x *= -PoolPhysics.CushionBounce;
+                    dir.x *= -Table.CushionBounce;
                 }
 
                 if (Mathf.Abs(point.y) >= y - 0.001f && dir.y * point.y > 0f)
                 {
-                    dir.y *= -PoolPhysics.CushionBounce;
+                    dir.y *= -Table.CushionBounce;
                 }
 
                 dir.Normalize();
@@ -711,7 +776,7 @@ namespace Billiards
         private void UpdateAimAids(bool aiming)
         {
             cue  .gameObject.SetActive(aiming);
-            guide.enabled       = aiming;
+            guide.enabled       = aiming && GameSettings.IsOn(Setting.AimLine);
             targetGuide.enabled = false;
             aimBall             = -1;
 
@@ -731,7 +796,7 @@ namespace Billiards
                 // The struck ball leaves along the line joining the two centres at contact.
                 Vector2 start = Table.Balls[hit].Position;
 
-                targetGuide.enabled = true;
+                targetGuide.enabled = GameSettings.IsOn(Setting.TargetLine);
                 Trace(targetGuide, start, (start - contact).normalized, hit, out _);
             }
 

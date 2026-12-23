@@ -1,0 +1,466 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+
+namespace Billiards
+{
+    // Splash, main menu, settings, pause and result screens, plus the match score.
+    [RequireComponent(typeof(PoolGame))]
+    public sealed class PoolUi : MonoBehaviour
+    {
+        private enum Page { Splash, Menu, Settings, Playing, Pause, RackOver, MatchOver }
+
+        private static readonly string[] Tabs = { "AUDIO", "DISPLAY", "PHYSICS", "GAME" };
+
+        private const float SplashSeconds = 3.5f;
+        private const float ResultDelay   = 1.5f;
+        private const float FadeSpeed     = 4f;
+
+        private readonly int[] score = new int[2];
+
+        private PoolGame      game;
+        private UiTheme       theme;
+        private Transform     canvas;
+        private GameObject    screen;
+        private CanvasGroup   fade;
+        private RectTransform rows;
+        private Page          page;
+        private Page          settingsReturn;
+        private int           tab;
+        private int           breaker;
+        private bool          rackScored;
+        private float         timer;
+
+
+
+        private void Start()
+        {
+            game  = GetComponent<PoolGame>();
+            theme = game.Theme;
+
+            if (EventSystem.current == null)
+            {
+                new GameObject("Event System", typeof(EventSystem), typeof(StandaloneInputModule));
+            }
+
+            canvas = UiKit.NewCanvas(transform, "Menus", 10).transform;
+            GameSettings.ApplyDisplay();
+            Show(Page.Splash);
+
+        }   // Start()
+
+
+        private void Update()
+        {
+            timer += Time.unscaledDeltaTime;
+
+            if (fade != null)
+            {
+                fade.alpha = Mathf.Min(1f, fade.alpha + Time.unscaledDeltaTime * FadeSpeed);
+            }
+
+            bool escape = Input.GetKeyDown(KeyCode.Escape);
+
+            if (page == Page.Splash && (timer > SplashSeconds || (timer > 0.5f && Input.anyKeyDown)))
+            {
+                Show(Page.Menu);
+            }
+            else if (page == Page.Playing)
+            {
+                if (escape)
+                {
+                    Show(Page.Pause);
+                }
+                else
+                {
+                    WatchForWinner();
+                }
+            }
+            else if (page == Page.Pause && escape)
+            {
+                Show(Page.Playing);
+            }
+            else if (page == Page.Settings && escape)
+            {
+                Show(settingsReturn);
+            }
+
+        }   // Update()
+
+
+        private void WatchForWinner()
+        {
+            int winner = game.Rules.Winner;
+
+            if (winner < 0)
+            {
+                timer = 0f;
+
+                return;
+            }
+
+            if (timer < ResultDelay)
+            {
+                return;
+            }
+
+            if (!rackScored)
+            {
+                rackScored = true;
+                score[winner]++;
+            }
+
+            bool matchWon = score[winner] >= Mathf.RoundToInt(GameSettings.Get(Setting.RacksToWin));
+
+            Show(matchWon ? Page.MatchOver : Page.RackOver);
+
+        }   // WatchForWinner()
+
+
+        private void NewMatch()
+        {
+            score[0] = score[1] = 0;
+            breaker  = 0;
+            NewRack();
+
+        }   // NewMatch()
+
+
+        private void NewRack()
+        {
+            rackScored = false;
+            game.StartRack(breaker);
+            Show(Page.Playing);
+
+        }   // NewRack()
+
+
+        private void Show(Page next)
+        {
+            page  = next;
+            timer = 0f;
+
+            if (screen != null)
+            {
+                Destroy(screen);
+                screen = null;
+                fade   = null;
+            }
+
+            game.SetPlaying(next == Page.Playing);
+            game.SetHudVisible(next == Page.Playing || next == Page.Pause || next == Page.RackOver);
+
+            switch (next)
+            {
+                case Page.Splash:    BuildSplash();    break;
+                case Page.Menu:      BuildMenu();      break;
+                case Page.Settings:  BuildSettings();  break;
+                case Page.Pause:     BuildPause();     break;
+                case Page.RackOver:  BuildRackOver();  break;
+                case Page.MatchOver: BuildMatchOver(); break;
+            }
+
+        }   // Show()
+
+
+        private Transform NewScreen(bool opaque)
+        {
+            screen = UiKit.Screen(canvas,
+                                  page.ToString(),
+                                  opaque ? theme.background : null,
+                                  opaque ? Color.white : new Color(0f, 0f, 0f, 0.65f));
+
+            fade       = screen.GetComponent<CanvasGroup>();
+            fade.alpha = 0f;
+
+            return screen.transform;
+
+        }   // NewScreen()
+
+
+        private Transform Window(Transform parent, Vector2 size)
+        {
+            // Dark backing so text stays readable over the bright background art.
+            Image backing = UiKit.Panel(parent, null, new Color(0.02f, 0.05f, 0.1f, 0.85f), UiKit.Centre,
+                                        Vector2.zero, size - new Vector2(16f, 16f));
+
+            UiKit.Panel(backing.transform, theme.window, new Color(1f, 1f, 1f, 0.6f), UiKit.Centre, Vector2.zero, size);
+
+            return backing.transform;
+
+        }   // Window()
+
+
+        private void Button(Transform parent, string text, Vector2 position, Vector2 size, Action clicked)
+        {
+            UiKit.Button(theme, parent, text, position, size, () =>
+            {
+                game.Audio.Button();
+                clicked();
+            });
+
+        }   // Button()
+
+
+        private void BuildSplash()
+        {
+            Transform root = NewScreen(true);
+
+            UiKit.Title(theme, root, "BILLIARDS", new Vector2(0f, 90f), 900f);
+            UiKit.Label(theme, root, "8-BALL  -  TWO PLAYERS", 40, new Vector2(0f, -30f), new Vector2(900f, 60f));
+            UiKit.Label(theme, root, "Press any key", 32, new Vector2(0f, -320f), new Vector2(600f, 50f));
+
+        }   // BuildSplash()
+
+
+        private void BuildMenu()
+        {
+            Transform root = NewScreen(true);
+
+            UiKit.Title(theme, root, "BILLIARDS", new Vector2(0f, 300f), 800f);
+
+            Transform window = Window(root, new Vector2(640f, 500f));
+            Vector2   size   = new(380f, 90f);
+
+            Button(window, "PLAY",     new Vector2(0f,  120f), size, NewMatch);
+            Button(window, "SETTINGS", new Vector2(0f,    0f), size, () => OpenSettings(Page.Menu));
+            Button(window, "QUIT",     new Vector2(0f, -120f), size, Quit);
+
+        }   // BuildMenu()
+
+
+        private void BuildPause()
+        {
+            Transform window = Window(NewScreen(false), new Vector2(640f, 660f));
+            Vector2   size   = new(400f, 85f);
+
+            UiKit.Title(theme, window, "PAUSED", new Vector2(0f, 240f), 500f);
+
+            Button(window, "RESUME",       new Vector2(0f,  110f), size, () => Show(Page.Playing));
+            Button(window, "RESTART RACK", new Vector2(0f,    5f), size, NewRack);
+            Button(window, "SETTINGS",     new Vector2(0f, -100f), size, () => OpenSettings(Page.Pause));
+            Button(window, "MAIN MENU",    new Vector2(0f, -205f), size, () => Show(Page.Menu));
+
+        }   // BuildPause()
+
+
+        private void BuildRackOver()
+        {
+            Transform window = Window(NewScreen(false), new Vector2(1000f, 620f));
+            int       winner = game.Rules.Winner;
+
+            UiKit.Title(theme, window, $"PLAYER {winner + 1} WINS THE RACK", new Vector2(0f, 200f), 900f);
+            UiKit.Label(theme, window, $"Player {2 - winner} loses this one", 36, new Vector2(0f, 80f), new Vector2(800f, 50f));
+            UiKit.Label(theme, window, game.Rules.Message, 28, new Vector2(0f, 20f), new Vector2(800f, 50f));
+            UiKit.Label(theme, window, $"{score[0]}  -  {score[1]}", 72, new Vector2(0f, -70f), new Vector2(600f, 90f));
+
+            Button(window, "NEXT RACK", new Vector2(-200f, -200f), new Vector2(340f, 85f), () =>
+            {
+                breaker = 1 - breaker;
+                NewRack();
+            });
+
+            Button(window, "MAIN MENU", new Vector2(200f, -200f), new Vector2(340f, 85f), () => Show(Page.Menu));
+
+        }   // BuildRackOver()
+
+
+        private void BuildMatchOver()
+        {
+            Transform root   = NewScreen(true);
+            int       winner = game.Rules.Winner;
+
+            UiKit.Title(theme, root, $"PLAYER {winner + 1} WINS!", new Vector2(0f, 300f), 1000f);
+
+            Transform window = Window(root, new Vector2(900f, 500f));
+
+            Text result  = UiKit.Label(theme, window, "VICTORY", 80, new Vector2(0f, 130f), new Vector2(700f, 100f));
+            result.color = PoolHud.PlayerColors[winner];
+
+            UiKit.Label(theme, window, $"Player {2 - winner}: better luck next time", 34, new Vector2(0f, 40f), new Vector2(800f, 50f));
+            UiKit.Label(theme, window, $"Final score   {score[0]}  -  {score[1]}", 44, new Vector2(0f, -40f), new Vector2(800f, 60f));
+
+            Button(window, "PLAY AGAIN", new Vector2(-190f, -150f), new Vector2(330f, 85f), NewMatch);
+            Button(window, "MAIN MENU",  new Vector2( 190f, -150f), new Vector2(330f, 85f), () => Show(Page.Menu));
+
+        }   // BuildMatchOver()
+
+
+        private void OpenSettings(Page from)
+        {
+            settingsReturn = from;
+            Show(Page.Settings);
+
+        }   // OpenSettings()
+
+
+        private void BuildSettings()
+        {
+            Transform window = Window(NewScreen(settingsReturn == Page.Menu), new Vector2(1200f, 940f));
+
+            UiKit.Title(theme, window, "SETTINGS", new Vector2(0f, 385f), 700f);
+
+            for (int i = 0; i < Tabs.Length; i++)
+            {
+                int index = i;
+
+                Button(window, Tabs[i], new Vector2(-390f + i * 260f, 275f), new Vector2(240f, 70f), () =>
+                {
+                    tab = index;
+                    BuildRows();
+                });
+            }
+
+            rows = (RectTransform)new GameObject("Rows", typeof(RectTransform)).transform;
+            rows.SetParent(window, false);
+            UiKit.Place(rows, UiKit.Centre, Vector2.zero, Vector2.zero);
+            BuildRows();
+
+            Button(window, "DEFAULTS", new Vector2(-190f, -370f), new Vector2(330f, 80f), () =>
+            {
+                GameSettings.ResetToDefaults();
+                ApplySettings();
+                BuildRows();
+            });
+
+            Button(window, "BACK", new Vector2(190f, -370f), new Vector2(330f, 80f), () => Show(settingsReturn));
+
+        }   // BuildSettings()
+
+
+        private void BuildRows()
+        {
+            foreach (Transform child in rows)
+            {
+                Destroy(child.gameObject);
+            }
+
+            float y = 165f;
+
+            switch (tab)
+            {
+                case 0:
+                    SliderRow(ref y, "Master volume",  Setting.MasterVolume,  0f, 1f, v => $"{v:P0}");
+                    SliderRow(ref y, "Effects volume", Setting.EffectsVolume, 0f, 1f, v => $"{v:P0}");
+                    ToggleRow(ref y, "Music",          Setting.Music);
+                    SliderRow(ref y, "Music volume",   Setting.MusicVolume,   0f, 1f, v => $"{v:P0}");
+                    break;
+
+                case 1:
+                    ToggleRow(ref y, "Full screen",       Setting.Fullscreen);
+                    ToggleRow(ref y, "VSync",             Setting.VSync);
+                    StepRow  (ref y, "Graphics quality",  Setting.Quality, 0, QualitySettings.names.Length - 1,
+                              v => QualitySettings.names[v]);
+                    ToggleRow(ref y, "Start in top view", Setting.TopDownStart);
+                    break;
+
+                case 2:
+                    SliderRow(ref y, "Ball speed",      Setting.BallSpeed,  0.5f,  1.5f, v => $"{v:F2}x");
+                    SliderRow(ref y, "Cue stick power", Setting.CuePower,    40f,  110f, v => $"{v / 75f:P0}");
+                    SliderRow(ref y, "Ball bounciness", Setting.BallBounce, 0.7f,    1f, v => $"{v:F2}");
+                    SliderRow(ref y, "Rail bounciness", Setting.RailBounce, 0.5f, 0.95f, v => $"{v:F2}");
+                    SliderRow(ref y, "Cloth friction",  Setting.Friction,     1f,    5f, v => $"{v:F1}");
+                    break;
+
+                default:
+                    StepRow  (ref y, "Racks to win",    Setting.RacksToWin, 1, 5, v => v.ToString());
+                    ToggleRow(ref y, "Aim line",        Setting.AimLine);
+                    ToggleRow(ref y, "Target line",     Setting.TargetLine);
+                    StepRow  (ref y, "Cushion bounces", Setting.AimBounces, 0, 4, v => v.ToString());
+                    ToggleRow(ref y, "Target rings",    Setting.TargetRings);
+                    SliderRow(ref y, "Aim sensitivity", Setting.AimSensitivity, 0.5f, 4f, v => $"{v:F1}");
+                    break;
+            }
+
+        }   // BuildRows()
+
+
+        private void RowLabel(float y, string text) =>
+            UiKit.Label(theme, rows, text, 34, new Vector2(-270f, y), new Vector2(420f, 50f), TextAnchor.MiddleLeft);
+
+
+        private void SliderRow(ref float y, string name, Setting setting, float min, float max, Func<float, string> format)
+        {
+            RowLabel(y, name);
+
+            Slider slider = UiKit.Slider(theme, rows, new Vector2(100f, y), 340f, min, max, GameSettings.Get(setting));
+            Text   value  = UiKit.Label(theme, rows, format(slider.value), 30, new Vector2(390f, y), new Vector2(180f, 50f));
+
+            slider.onValueChanged.AddListener(v =>
+            {
+                value.text = format(v);
+                GameSettings.Set(setting, v);
+                ApplySettings();
+            });
+
+            y -= 75f;
+
+        }   // SliderRow()
+
+
+        private void ToggleRow(ref float y, string name, Setting setting)
+        {
+            RowLabel(y, name);
+
+            UiKit.Toggle(theme, rows, new Vector2(100f, y), GameSettings.IsOn(setting)).onValueChanged.AddListener(on =>
+            {
+                game.Audio.Button();
+                GameSettings.Set(setting, on ? 1f : 0f);
+                ApplySettings();
+            });
+
+            y -= 75f;
+
+        }   // ToggleRow()
+
+
+        private void StepRow(ref float y, string name, Setting setting, int min, int max, Func<int, string> format)
+        {
+            RowLabel(y, name);
+
+            int  current = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(setting)), min, max);
+            Text value   = UiKit.Label(theme, rows, format(current), 30, new Vector2(150f, y), new Vector2(260f, 50f));
+
+            void Step(int delta)
+            {
+                current    = Mathf.Clamp(current + delta, min, max);
+                value.text = format(current);
+                GameSettings.Set(setting, current);
+                ApplySettings();
+            }
+
+            Button(rows, "<", new Vector2(-20f, y), new Vector2(70f, 60f), () => Step(-1));
+            Button(rows, ">", new Vector2(320f, y), new Vector2(70f, 60f), () => Step( 1));
+
+            y -= 75f;
+
+        }   // StepRow()
+
+
+        private void ApplySettings()
+        {
+            GameSettings.ApplyDisplay();
+            game.Audio.ApplyVolumes();
+            game.ApplySettings();
+
+        }   // ApplySettings()
+
+
+        private void Quit()
+        {
+            PlayerPrefs.Save();
+
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+
+        }   // Quit()
+
+
+    }   // class PoolUi
+
+}   // namespace Billiards

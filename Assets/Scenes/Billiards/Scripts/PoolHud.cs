@@ -16,15 +16,16 @@ namespace Billiards
 
 
 
-        private const int IconPixels = 64;
         private const int IconCount  = 8;    // Seven group balls plus the 8.
+        private const int IconPixels = 64;
 
+        private readonly Text[]        details = new Text[2];
+        private readonly Texture2D[]   faces   = new Texture2D[16];
+        private readonly UiTheme       theme;
+        private readonly GameObject    root;
+        private readonly RawImage[,]   icons   = new RawImage[2, IconCount];
         private readonly CanvasGroup[] panels  = new CanvasGroup[2];
         private readonly Text[]        titles  = new Text[2];
-        private readonly Text[]        details = new Text[2];
-        private readonly RawImage[,]   icons   = new RawImage[2, IconCount];
-        private readonly Texture2D[]   faces   = new Texture2D[16];
-        private readonly Font          font;
 
         private Text status;
         private Text potted;
@@ -33,30 +34,26 @@ namespace Billiards
 
 
 
-        public PoolHud(Transform parent, Texture2D[] ballTextures)
+        public PoolHud(Transform parent, Texture2D[] ballTextures, UiTheme theme)
         {
-            font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            this.theme = theme;
 
             for (int i = 1; i < faces.Length; i++)
             {
                 faces[i] = BuildFace(ballTextures[i]);
             }
 
-            var canvas = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler));
-
-            canvas.transform.SetParent(parent);
-            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-
-            CanvasScaler scaler        = canvas.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight  = 0.5f;
+            Canvas canvas = UiKit.NewCanvas(parent, "HUD", 0);
+            root          = canvas.gameObject;
 
             BuildPanel(canvas.transform, 0, new Vector2(0f, 1f), new Vector2( 20f, -20f));
             BuildPanel(canvas.transform, 1, new Vector2(1f, 1f), new Vector2(-20f, -20f));
 
             Vector2 top    = new(0.5f, 1f);
             Vector2 bottom = new(0.5f, 0f);
+
+            UiKit.Panel(canvas.transform, theme.title, new Color(theme.accent.r, theme.accent.g, theme.accent.b, 0.8f),
+                        top, new Vector2(0f, -20f), new Vector2(900f, 90f));
 
             status = NewText(canvas.transform, 30, top,    new Vector2(0f, -25f), new Vector2( 820f,  80f));
             potted = NewText(canvas.transform, 28, top,    new Vector2(0f,-105f), new Vector2( 820f,  40f));
@@ -68,12 +65,19 @@ namespace Billiards
 
 
 
+        public void SetVisible(bool visible) => root.SetActive(visible);
+
+
         // aimBall is the ball in line with the cue, or -1. Text is only rebuilt when something changes.
         public void Refresh(PoolRules rules, PoolPhysics table, int aimBall, bool shotRunning, float power)
         {
             int state = System.HashCode.Combine(
-                System.HashCode.Combine(rules.Message, rules.Current, rules.Winner, rules.BallInHand, rules.Group(0)),
-                aimBall, shotRunning, Mathf.RoundToInt(power * 100f), table.PottedThisShot.Count, PottedMask(table));
+                        System.HashCode.Combine(rules.Message,
+                                                rules.Current,
+                                                rules.Winner,
+                                                rules.BallInHand,
+                                                rules.Group(0)),
+                                                aimBall, shotRunning, Mathf.RoundToInt(power * 100f), table.PottedThisShot.Count, PottedMask(table));
 
             if (state == shownState)
             {
@@ -89,8 +93,8 @@ namespace Billiards
 
             status.text = StatusText(rules, table, aimBall, shotRunning);
             potted.text = PottedText(table);
-            footer.text = $"Power: {Mathf.RoundToInt(power * 100f)}%     " +
-                           "Mouse: aim | Hold left button and pull down: power | Tab: view | R: restart";
+            footer.text = $"Power: {Mathf.RoundToInt(power * 100f)}%     "
+                        +  "Mouse: aim | Hold left button and pull down: power | Tab: view | R: restart | Esc: menu";
 
         }   // Refresh()
 
@@ -125,13 +129,9 @@ namespace Billiards
 
         private void BuildPanel(Transform parent, int player, Vector2 anchor, Vector2 offset)
         {
-            var panel = new GameObject($"Player {player + 1}", typeof(Image), typeof(CanvasGroup));
-
-            panel.transform.SetParent(parent, false);
-            panel.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);
-            panels[player] = panel.GetComponent<CanvasGroup>();
-
-            Anchor((RectTransform)panel.transform, anchor, offset, new Vector2(470f, 150f));
+            Image panel    = UiKit.Panel(parent, theme.window, Color.white, anchor, offset, new Vector2(470f, 150f));
+            panel.name     = $"Player {player + 1}";
+            panels[player] = panel.gameObject.AddComponent<CanvasGroup>();
 
             var bar = new GameObject("Colour Bar", typeof(Image));
 
@@ -178,9 +178,9 @@ namespace Billiards
             Text text = new GameObject("Text", typeof(Text)).GetComponent<Text>();
 
             text.transform.SetParent(parent, false);
-            text.font             = font;
+            text.font             = theme.font;
             text.fontSize         = size;
-            text.fontStyle        = FontStyle.Bold;
+            text.raycastTarget    = false;
             text.alignment        = TextAnchor.MiddleCenter;
             text.verticalOverflow = VerticalWrapMode.Overflow;
 

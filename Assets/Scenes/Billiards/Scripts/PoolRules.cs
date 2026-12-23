@@ -19,6 +19,15 @@ namespace Billiards
 
 
 
+        public PoolRules(int firstPlayer = 0)
+        {
+            Current = firstPlayer;
+            Message = $"Player {firstPlayer + 1} to break";
+
+        }   // PoolRules()
+
+
+
         public static int GroupOf(int number) => (number == 0 || number == 8) ? 0 : number < 8 ? 1 : 2;
 
 
@@ -94,7 +103,9 @@ namespace Billiards
                 if (!Break)
                 {
                     Winner  = (onEight && foul == null) ? me : other;
-                    Message = $"Player {Winner + 1} wins!   Press R to play again";
+                    Message = (Winner == me) ? "The 8 ball was potted cleanly"
+                            : (foul != null) ? $"8 ball potted on a foul: {foul}"
+                            : "8 ball potted too early";
 
                     return;
                 }

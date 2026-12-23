@@ -19,7 +19,6 @@ namespace Billiards
     public sealed class PoolPhysics
     {
         public const    float     CornerCapture  = 0.75f;
-        public const    float     CushionBounce  = 0.8f;
         public const    float     HalfLength     = 12.7f;
         public const    float     HalfWidth      = 6.35f;
         public const    float     Radius         = 0.2857f;
@@ -40,11 +39,18 @@ namespace Billiards
 
         public int FirstHit { get; private set; }
 
+        // Tuned by the physics settings.
+        public float BallBounce    = 0.95f;
+        public float CushionBounce = 0.8f;
+        public float RollDecel     = 2.2f;
+
+        // Hardest impact speeds during the last Step, for sound effects.
+        public float BallImpact    { get; private set; }
+        public float CushionImpact { get; private set; }
 
 
-        private const float RollDecel     = 2.2f;
+
         private const float Drag          = 0.25f;
-        private const float BallBounce    = 0.95f;
         private const float StopSpeed     = 0.05f;
         private const int   Substeps      = 16;
 
@@ -151,6 +157,9 @@ namespace Billiards
         {
             float h = dt / Substeps;
 
+            BallImpact    = 0f;
+            CushionImpact = 0f;
+
             for (int s = 0; s < Substeps; s++)
             {
                 foreach (Ball b in Balls)
@@ -226,6 +235,8 @@ namespace Billiards
                 return;
             }
 
+            BallImpact = Mathf.Max(BallImpact, closing);
+
             Vector2 impulse = n * (closing * (1f + BallBounce) * 0.5f);
 
             a.Velocity -= impulse;
@@ -243,6 +254,7 @@ namespace Billiards
             {
                 if (ball.Velocity.x * ball.Position.x > 0f)
                 {
+                    CushionImpact    = Mathf.Max(CushionImpact, Mathf.Abs(ball.Velocity.x));
                     ball.Velocity.x *= -CushionBounce;
                 }
 
@@ -253,6 +265,7 @@ namespace Billiards
             {
                 if (ball.Velocity.y * ball.Position.y > 0f)
                 {
+                    CushionImpact    = Mathf.Max(CushionImpact, Mathf.Abs(ball.Velocity.y));
                     ball.Velocity.y *= -CushionBounce;
                 }
 
