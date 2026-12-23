@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.UI;
 
 
 namespace Billiards
@@ -19,24 +18,27 @@ namespace Billiards
         private const float PlaceSensitivity = 0.25f;
         private const float FieldOfView      = 50f;
         private const float TablePitch       = 45f;
-        private const float FitMargin        = 0.86f;    // Fraction of the screen the table may fill.
+        private const float FitMargin        = 0.76f;    // Fraction of the screen the table may fill.
+        private const int   RingSegments     = 32;
         private const int   GuideBounces     = 2;        // Cushion rebounds shown by the aim lines.
 
         private readonly Vector2[]   lastPos = new Vector2[16];
         private readonly Transform[] views   = new Transform[16];
 
+        private readonly LineRenderer[] rings = new LineRenderer[16];
+
+        private int          aimBall = -1;
         private float        aimAngle;
         private Material     baseMaterial;
         private Camera       cam;
         private bool         charging;
         private Transform    cue;
         private LineRenderer guide;
-        private Text         hud;
+        private PoolHud      hud;
         private Vector2      placeTarget;
         private float        power;
         private float        settle;
         private bool         shotRunning;
-        private string       shownHud;
         private LineRenderer targetGuide;
         private bool         topView;
         private bool         wasPlacing;
@@ -181,29 +183,62 @@ namespace Billiards
 
         private void BuildHud()
         {
-            var canvas = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler));
+            var textures = new Texture2D[views.Length];
 
-            canvas.transform.SetParent(transform);
-            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            for (int i = 0; i < views.Length; i++)
+            {
+                textures[i] = (Texture2D)views[i].GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap");
+            }
 
-            CanvasScaler scaler        = canvas.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-
-            hud           = new GameObject("Status").AddComponent<Text>();
-            hud.font      = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            hud.fontSize  = 30;
-            hud.alignment = TextAnchor.UpperCenter;
-            hud.transform.SetParent(canvas.transform, false);
-
-            RectTransform rect    = hud.rectTransform;
-            rect.anchorMax        = Vector2.one;
-            rect.anchorMin        = new Vector2(0.0f,   1f);
-            rect.pivot            = new Vector2(0.5f,   1f);
-            rect.sizeDelta        = new Vector2(0.0f, 150f);
-            rect.anchoredPosition = new Vector2(0.0f, -20f);
+            hud = new PoolHud(transform, textures);
 
         }   // BuildHud()
+
+
+        // One ring per object ball, shown under the current player's remaining targets.
+        private void BuildRings()
+        {
+            float radius = PoolPhysics.Radius * 1.45f;
+
+            for (int i = 1; i < rings.Length; i++)
+            {
+                rings[i]               = NewGuide($"Ring {i}", Color.white);
+                rings[i].useWorldSpace = false;
+                rings[i].loop          = true;
+                rings[i].positionCount = RingSegments;
+                rings[i].widthMultiplier = 0.08f;
+
+                for (int s = 0; s < RingSegments; s++)
+                {
+                    float angle = s * 2f * Mathf.PI / RingSegments;
+                    rings[i].SetPosition(s, new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius));
+                }
+            }
+
+        }   // BuildRings()
+
+
+        private void UpdateRings()
+        {
+            int  player  = Rules.Current;
+            int  group   = Rules.Group(player);
+            bool onEight = (group != 0) && (Rules.Remaining(Table, player) == 0);
+
+            for (int i = 1; i < rings.Length; i++)
+            {
+                Ball ball   = Table.Balls[i];
+                bool target = onEight ? i == 8 : group != 0 && PoolRules.GroupOf(i) == group;
+
+                rings[i].enabled = target && !ball.Potted && (Rules.Winner < 0);
+
+                if (rings[i].enabled)
+                {
+                    rings[i].transform.position = ToWorld(ball.Position, 0.02f);
+                    rings[i].sharedMaterial.SetColor("_BaseColor", PoolHud.PlayerColors[player]);
+                }
+            }
+
+        }   // UpdateRings()
 
 
         private void BuildTable()
@@ -288,8 +323,9 @@ namespace Billiards
 
             if (topView)
             {
-                cam.orthographicSize = Mathf.Max(8.5f, 15f / cam.aspect);
-                cam.transform.SetPositionAndRotation(new Vector3(0f, 30f, 0f), Quaternion.Euler(90f, 0f, 0f));
+                // Sized and shifted down to leave room for the player panels.
+                cam.orthographicSize = Mathf.Max(10f, 16f / cam.aspect);
+                cam.transform.SetPositionAndRotation(new Vector3(0f, 30f, 1.3f), Quaternion.Euler(90f, 0f, 0f));
 
                 return;
             }
@@ -480,6 +516,7 @@ namespace Billiards
             BuildTable();
             BuildBalls();
             BuildAimAids();
+            BuildRings();
             BuildHud();
 
         }   // Start()
@@ -559,7 +596,8 @@ namespace Billiards
 
             SyncBalls();
             UpdateAimAids(aiming);
-            UpdateHud();
+            UpdateRings();
+            hud.Refresh(Rules, Table, aimBall, shotRunning, power);
 
         }   // Update()
 
@@ -675,6 +713,7 @@ namespace Billiards
             cue  .gameObject.SetActive(aiming);
             guide.enabled       = aiming;
             targetGuide.enabled = false;
+            aimBall             = -1;
 
             if (!aiming)
             {
@@ -687,6 +726,8 @@ namespace Billiards
 
             if (hit >= 0)
             {
+                aimBall = hit;
+
                 // The struck ball leaves along the line joining the two centres at contact.
                 Vector2 start = Table.Balls[hit].Position;
 
@@ -700,24 +741,6 @@ namespace Billiards
                                        Quaternion.LookRotation(forward) * Quaternion.Euler(4f, 0f, 0f));
 
         }   // UpdateAimAids()
-
-
-        private void UpdateHud()
-        {
-            string text = $"{Rules.Message} Player 1: {Rules.GroupName(0)}    "         +
-                                          $"Player 2: {Rules.GroupName(1)}    "         +
-                                          $"Power: {Mathf.RoundToInt(power * 100f)}%\n" +
-                                           "Mouse: aim | Hold left button and pull down: power | Tab: view | R: restart";
-
-            if (text == shownHud)
-            {
-                return;
-            }
-
-            shownHud = text;
-            hud.text = text;
-
-        }   // UpdateHud()
 
 
     }   // class PoolGame

@@ -1,0 +1,299 @@
+using System.Text;
+using UnityEngine;
+using UnityEngine.UI;
+
+
+namespace Billiards
+{
+    // Screen overlay: a panel per player, the aim and turn status, and potted balls.
+    public sealed class PoolHud
+    {
+        public static readonly Color[] PlayerColors =
+        {
+            new(0.25f, 0.75f, 1.00f),
+            new(1.00f, 0.45f, 0.65f)
+        };
+
+
+
+        private const int IconPixels = 64;
+        private const int IconCount  = 8;    // Seven group balls plus the 8.
+
+        private readonly CanvasGroup[] panels  = new CanvasGroup[2];
+        private readonly Text[]        titles  = new Text[2];
+        private readonly Text[]        details = new Text[2];
+        private readonly RawImage[,]   icons   = new RawImage[2, IconCount];
+        private readonly Texture2D[]   faces   = new Texture2D[16];
+        private readonly Font          font;
+
+        private Text status;
+        private Text potted;
+        private Text footer;
+        private int  shownState = int.MinValue;
+
+
+
+        public PoolHud(Transform parent, Texture2D[] ballTextures)
+        {
+            font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+            for (int i = 1; i < faces.Length; i++)
+            {
+                faces[i] = BuildFace(ballTextures[i]);
+            }
+
+            var canvas = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler));
+
+            canvas.transform.SetParent(parent);
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+
+            CanvasScaler scaler        = canvas.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight  = 0.5f;
+
+            BuildPanel(canvas.transform, 0, new Vector2(0f, 1f), new Vector2( 20f, -20f));
+            BuildPanel(canvas.transform, 1, new Vector2(1f, 1f), new Vector2(-20f, -20f));
+
+            Vector2 top    = new(0.5f, 1f);
+            Vector2 bottom = new(0.5f, 0f);
+
+            status = NewText(canvas.transform, 30, top,    new Vector2(0f, -25f), new Vector2( 820f,  80f));
+            potted = NewText(canvas.transform, 28, top,    new Vector2(0f,-105f), new Vector2( 820f,  40f));
+            footer = NewText(canvas.transform, 24, bottom, new Vector2(0f,  10f), new Vector2(1400f,  34f));
+
+            potted.color = new Color(1f, 0.85f, 0.2f);
+
+        }   // PoolHud()
+
+
+
+        // aimBall is the ball in line with the cue, or -1. Text is only rebuilt when something changes.
+        public void Refresh(PoolRules rules, PoolPhysics table, int aimBall, bool shotRunning, float power)
+        {
+            int state = System.HashCode.Combine(
+                System.HashCode.Combine(rules.Message, rules.Current, rules.Winner, rules.BallInHand, rules.Group(0)),
+                aimBall, shotRunning, Mathf.RoundToInt(power * 100f), table.PottedThisShot.Count, PottedMask(table));
+
+            if (state == shownState)
+            {
+                return;
+            }
+
+            shownState = state;
+
+            for (int player = 0; player < 2; player++)
+            {
+                RefreshPanel(rules, table, player);
+            }
+
+            status.text = StatusText(rules, table, aimBall, shotRunning);
+            potted.text = PottedText(table);
+            footer.text = $"Power: {Mathf.RoundToInt(power * 100f)}%     " +
+                           "Mouse: aim | Hold left button and pull down: power | Tab: view | R: restart";
+
+        }   // Refresh()
+
+
+
+        private static Texture2D BuildFace(Texture2D stripes)
+        {
+            Texture2D face = new(IconPixels, IconPixels) { wrapMode = TextureWrapMode.Clamp };
+            float     half = IconPixels * 0.5f;
+
+            for (int y = 0; y < IconPixels; y++)
+            {
+                for (int x = 0; x < IconPixels; x++)
+                {
+                    float distance = new Vector2(x + 0.5f - half, y + 0.5f - half).magnitude;
+
+                    Color color = (distance < half * 0.5f)
+                                ? Color.white
+                                : stripes.GetPixel(0, y * stripes.height / IconPixels);
+
+                    color.a = Mathf.Clamp01(half - distance);
+                    face.SetPixel(x, y, color);
+                }
+            }
+
+            face.Apply();
+
+            return face;
+
+        }   // BuildFace()
+
+
+        private void BuildPanel(Transform parent, int player, Vector2 anchor, Vector2 offset)
+        {
+            var panel = new GameObject($"Player {player + 1}", typeof(Image), typeof(CanvasGroup));
+
+            panel.transform.SetParent(parent, false);
+            panel.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);
+            panels[player] = panel.GetComponent<CanvasGroup>();
+
+            Anchor((RectTransform)panel.transform, anchor, offset, new Vector2(470f, 150f));
+
+            var bar = new GameObject("Colour Bar", typeof(Image));
+
+            bar.transform.SetParent(panel.transform, false);
+            bar.GetComponent<Image>().color = PlayerColors[player];
+
+            Anchor((RectTransform)bar.transform, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(470f, 6f));
+
+            Vector2 top = new(0.5f, 1f);
+
+            titles [player]       = NewText(panel.transform, 30, top, new Vector2(0f, -12f), new Vector2(450f, 38f));
+            details[player]       = NewText(panel.transform, 24, top, new Vector2(0f, -52f), new Vector2(450f, 32f));
+            titles [player].color = PlayerColors[player];
+
+            for (int i = 0; i < IconCount; i++)
+            {
+                RawImage icon = new GameObject("Ball Icon", typeof(RawImage)).GetComponent<RawImage>();
+
+                icon.transform.SetParent(panel.transform, false);
+                Anchor(icon.rectTransform, new Vector2(0f, 0f), new Vector2(14f + i * 56f, 12f), new Vector2(48f, 48f));
+
+                Text number  = NewText(icon.transform, 18, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48f, 48f));
+                number.color = Color.black;
+
+                icons[player, i] = icon;
+            }
+
+        }   // BuildPanel()
+
+
+        private static void Anchor(RectTransform rect, Vector2 anchor, Vector2 offset, Vector2 size)
+        {
+            rect.anchorMin        = anchor;
+            rect.anchorMax        = anchor;
+            rect.pivot            = anchor;
+            rect.anchoredPosition = offset;
+            rect.sizeDelta        = size;
+
+        }   // Anchor()
+
+
+        private Text NewText(Transform parent, int size, Vector2 anchor, Vector2 offset, Vector2 area)
+        {
+            Text text = new GameObject("Text", typeof(Text)).GetComponent<Text>();
+
+            text.transform.SetParent(parent, false);
+            text.font             = font;
+            text.fontSize         = size;
+            text.fontStyle        = FontStyle.Bold;
+            text.alignment        = TextAnchor.MiddleCenter;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+
+            Anchor(text.rectTransform, anchor, offset, area);
+
+            return text;
+
+        }   // NewText()
+
+
+        private static int PottedMask(PoolPhysics table)
+        {
+            int mask = 0;
+
+            foreach (Ball ball in table.Balls)
+            {
+                if (ball.Potted)
+                {
+                    mask |= 1 << ball.Number;
+                }
+            }
+
+            return mask;
+
+        }   // PottedMask()
+
+
+        private void RefreshPanel(PoolRules rules, PoolPhysics table, int player)
+        {
+            int  group  = rules.Group(player);
+            int  left   = rules.Remaining(table, player);
+            bool active = (rules.Winner < 0) ? rules.Current == player : rules.Winner == player;
+
+            panels [player].alpha = active ? 1f : 0.5f;
+            titles [player].text  = $"{(active ? "> " : "")}PLAYER {player + 1}  -  {rules.GroupName(player)}";
+            details[player].text  = (group == 0) ? "Open table"
+                                  : (left  == 0) ? "On the 8 ball"
+                                  : $"{left} to pot, then the 8";
+
+            for (int i = 0; i < IconCount; i++)
+            {
+                RawImage icon = icons[player, i];
+                icon.gameObject.SetActive(group != 0);
+
+                if (group == 0)
+                {
+                    continue;
+                }
+
+                int number = (i == IconCount - 1) ? 8 : (group == 1) ? i + 1 : i + 9;
+
+                icon.texture = faces[number];
+                icon.color   = table.Balls[number].Potted ? new Color(1f, 1f, 1f, 0.15f) : Color.white;
+
+                icon.GetComponentInChildren<Text>().text = number.ToString();
+            }
+
+        }   // RefreshPanel()
+
+
+        private static string StatusText(PoolRules rules, PoolPhysics table, int aimBall, bool shotRunning)
+        {
+            if (rules.Winner >= 0 || rules.BallInHand)
+            {
+                return rules.Message;
+            }
+
+            int    player = rules.Current;
+            int    group  = rules.Group(player);
+            string who    = $"Player {player + 1} - {rules.GroupName(player)} - ";
+
+            if (shotRunning)
+            {
+                return who + "shot in progress";
+            }
+
+            if (aimBall < 0)
+            {
+                return $"{who}no ball in line\n{rules.Message}";
+            }
+
+            bool onEight = (group != 0) && (rules.Remaining(table, player) == 0);
+            bool foul    = onEight    ? aimBall != 8
+                         : group != 0 ? PoolRules.GroupOf(aimBall) != group
+                         : aimBall == 8 && !rules.Break;
+
+            string aim = (onEight && aimBall == 8) ? "shooting the 8 ball to win"
+                       : $"aiming at {aimBall} ball{(foul ? " (foul!)" : "")}";
+
+            return $"{who}{aim}\n{rules.Message}";
+
+        }   // StatusText()
+
+
+        private static string PottedText(PoolPhysics table)
+        {
+            if (table.PottedThisShot.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            StringBuilder text = new("Potted:");
+
+            foreach (int number in table.PottedThisShot)
+            {
+                text.Append(number == 0 ? "  Cue ball" : $"  {number} ball");
+            }
+
+            return text.ToString();
+
+        }   // PottedText()
+
+
+    }   // class PoolHud
+
+}   // namespace Billiards

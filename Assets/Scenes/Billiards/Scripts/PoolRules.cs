@@ -25,6 +25,27 @@ namespace Billiards
         public string GroupName(int player)   => _groups[player] == 1 ? "Solids"
                                                : _groups[player] == 2 ? "Stripes" : "Open";
 
+        public int Group(int player) => _groups[player];
+
+
+        // Balls of the player's group still on the table (0 while the table is open).
+        public int Remaining(PoolPhysics table, int player)
+        {
+            int count = 0;
+
+            foreach (Ball b in table.Balls)
+            {
+                if (_groups[player] != 0 && !b.Potted && GroupOf(b.Number) == _groups[player])
+                {
+                    count++;
+                }
+            }
+
+            return count;
+
+        }   // Remaining()
+
+
         public void Resolve(PoolPhysics table)
         {
             var potted = table.PottedThisShot;
