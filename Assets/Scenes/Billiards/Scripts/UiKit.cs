@@ -145,7 +145,7 @@ namespace Billiards
         public static Toggle Toggle(UiTheme theme, Transform parent, Vector2 position, bool value)
         {
             Image box    = Panel(parent, theme.generic, Color.white, Center, position, new Vector2(40f, 40f));
-            Image check  = Panel(box.transform, theme.generic, theme.accent, Center, Vector2.zero, new Vector2(24f, 24f));
+            Image check  = Panel(box.transform, null, theme.accent, Center, Vector2.zero, new Vector2(26f, 26f));
             var   toggle = box.gameObject.AddComponent<Toggle>();
 
             toggle.targetGraphic = box;

@@ -58,6 +58,7 @@ namespace Billiards
             }
 
             Table.BeginShot();
+            Rules.CountShot();
 
             shotRunning             = true;
             Table.Balls[0].Velocity = direction.normalized * (Mathf.Clamp01(strength) * GameSettings.Get(Setting.CuePower));
@@ -86,6 +87,15 @@ namespace Billiards
         public void SetHudVisible(bool visible) => hud.SetVisible(visible);
 
 
+        public void AddHudButton(string text, System.Action clicked) => hud.AddButton(text, clicked);
+
+
+        // Only the top view has a free cursor that can be over a HUD button.
+        private bool PointerOverHud => topView
+                                    && UnityEngine.EventSystems.EventSystem.current != null
+                                    && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+
+
         public void StartRack(int breaker)
         {
             currentBreaker = breaker;
@@ -107,7 +117,7 @@ namespace Billiards
 
         private void Aim()
         {
-            if (Input.GetMouseButtonDown(0))
+            if (Input.GetMouseButtonDown(0) && !PointerOverHud)
             {
                 charging = true;
             }
@@ -514,7 +524,7 @@ namespace Billiards
 
             Table.Place(0, placeTarget);
 
-            if (Input.GetMouseButtonDown(0))
+            if (Input.GetMouseButtonDown(0) && !PointerOverHud)
             {
                 Rules.BallInHand = false;
             }
@@ -557,6 +567,7 @@ namespace Billiards
         private void Awake()
         {
             Audio               = gameObject.AddComponent<PoolAudio>();
+            Audio.SetTracks(theme.tracks);
             baseMaterial        = GraphicsSettings.currentRenderPipeline.defaultMaterial;
             cam                 = Camera.main;
             cam.nearClipPlane   = 0.1f;

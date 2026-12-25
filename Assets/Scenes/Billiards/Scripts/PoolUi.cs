@@ -46,6 +46,12 @@ namespace Billiards
             }
 
             canvas = UiKit.NewCanvas(transform, "Menus", 10).transform;
+            game.AddHudButton("SETTINGS  (F1)", () =>
+            {
+                game.Audio.Button();
+                OpenSettings(Page.Playing);
+            });
+
             GameSettings.ApplyDisplay();
             Show(Page.Splash);
 
@@ -72,6 +78,10 @@ namespace Billiards
                 if (escape)
                 {
                     Show(Page.Pause);
+                }
+                else if (Input.GetKeyDown(KeyCode.F1))
+                {
+                    OpenSettings(Page.Playing);
                 }
                 else
                 {
@@ -256,13 +266,14 @@ namespace Billiards
             UiKit.Label(theme, window, game.Rules.Message, 28, new Vector2(0f, 20f), new Vector2(800f, 50f));
             UiKit.Label(theme, window, $"{score[0]}  -  {score[1]}", 72, new Vector2(0f, -70f), new Vector2(600f, 90f));
 
-            Button(window, "NEXT RACK", new Vector2(-200f, -200f), new Vector2(340f, 85f), () =>
+            Button(window, "NEXT RACK", new Vector2(-290f, -200f), new Vector2(270f, 85f), () =>
             {
                 breaker = 1 - breaker;
                 NewRack();
             });
 
-            Button(window, "MAIN MENU", new Vector2(200f, -200f), new Vector2(340f, 85f), () => Show(Page.Menu));
+            Button(window, "SETTINGS",  new Vector2(   0f, -200f), new Vector2(270f, 85f), () => OpenSettings(Page.RackOver));
+            Button(window, "MAIN MENU", new Vector2( 290f, -200f), new Vector2(270f, 85f), () => Show(Page.Menu));
 
         }   // BuildRackOver()
 
@@ -282,8 +293,9 @@ namespace Billiards
             UiKit.Label(theme, window, $"Player {2 - winner}:  Better luck next time", 34, new Vector2(0f, 40f), new Vector2(800f, 50f));
             UiKit.Label(theme, window, $"Final Score   {score[0]}  -  {score[1]}", 44, new Vector2(0f, -40f), new Vector2(800f, 60f));
 
-            Button(window, "PLAY AGAIN", new Vector2(-190f, -150f), new Vector2(330f, 85f), NewMatch);
-            Button(window, "MAIN MENU",  new Vector2( 190f, -150f), new Vector2(330f, 85f), () => Show(Page.Menu));
+            Button(window, "PLAY AGAIN", new Vector2(-280f, -150f), new Vector2(260f, 85f), NewMatch);
+            Button(window, "SETTINGS",   new Vector2(   0f, -150f), new Vector2(260f, 85f), () => OpenSettings(Page.MatchOver));
+            Button(window, "MAIN MENU",  new Vector2( 280f, -150f), new Vector2(260f, 85f), () => Show(Page.Menu));
 
         }   // BuildMatchOver()
 
@@ -346,6 +358,8 @@ namespace Billiards
                     SliderRow(ref y, "Effects volume", Setting.EffectsVolume, 0f, 1f, v => $"{v:P0}");
                     ToggleRow(ref y, "Music",          Setting.Music);
                     SliderRow(ref y, "Music volume",   Setting.MusicVolume,   0f, 1f, v => $"{v:P0}");
+                    StepRow  (ref y, "Music track",    Setting.MusicTrack,    0, theme.tracks.Length,
+                              v => v == 0 ? "Random" : theme.tracks[v - 1].name.Replace('_', ' '));
                     break;
 
                 case 1:
@@ -422,6 +436,13 @@ namespace Billiards
 
             int  current = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(setting)), min, max);
             Text value   = UiKit.Label(theme, rows, format(current), 30, new Vector2(150f, y), new Vector2(260f, 50f));
+
+            // Long names, such as music tracks, shrink to fit.
+            value.horizontalOverflow   = HorizontalWrapMode.Wrap;
+            value.verticalOverflow     = VerticalWrapMode.Truncate;
+            value.resizeTextForBestFit = true;
+            value.resizeTextMinSize    = 16;
+            value.resizeTextMaxSize    = 30;
 
             void Step(int delta)
             {

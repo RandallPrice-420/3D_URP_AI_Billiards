@@ -16,6 +16,7 @@ namespace Billiards
 
         // 0 = open table, 1 = solids, 2 = stripes
         private readonly int[] _groups = new int[2];
+        private readonly int[] _shots  = new int[2];
 
 
 
@@ -35,6 +36,10 @@ namespace Billiards
                                                : _groups[player] == 2 ? "Stripes" : "Open";
 
         public int Group(int player) => _groups[player];
+
+        public int Shots(int player) => _shots[player];
+
+        public void CountShot()      => _shots[Current]++;
 
 
         // Balls of the player's group still on the table (0 while the table is open).

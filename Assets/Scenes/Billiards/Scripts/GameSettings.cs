@@ -23,7 +23,8 @@ namespace Billiards
         AimBounces,
         TargetRings,
         AimSensitivity,
-        RacksToWin
+        RacksToWin,
+        MusicTrack    // 0 = random, otherwise 1-based track number.
     }
 
 

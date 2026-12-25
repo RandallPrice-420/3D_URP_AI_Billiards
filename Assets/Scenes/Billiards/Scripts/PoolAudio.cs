@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Billiards
 {
-    // Sound effects and music generated in code, so no audio assets are needed.
+    // Sound effects generated in code, plus the music tracks.
     public sealed class PoolAudio : MonoBehaviour
     {
         private const int Rate = 44100;
@@ -15,6 +15,10 @@ namespace Billiards
         private AudioClip   pocket;
         private AudioClip   strike;
         private AudioClip   button;
+        private AudioClip[] tracks;
+        private AudioClip   fallback;    // Generated loop, used only when there are no music files.
+        private int         choice = -1; // 0 = random, otherwise track number.
+        private int         current = -1;
 
 
 
@@ -29,19 +33,93 @@ namespace Billiards
             strike  = Tone("Strike",  0.08f,  900f, 45f, 0.4f);
             button  = Tone("Button",  0.07f,  660f, 35f, 0.0f);
 
-            music.clip = Music();
-            music.loop = true;
-            music.Play();
+        }   // Awake()
 
+
+        public void SetTracks(AudioClip[] clips)
+        {
+            tracks = clips ?? new AudioClip[0];
+            choice = -1;
             ApplyVolumes();
 
-        }   // Awake()
+        }   // SetTracks()
+
+
+        private void Update()
+        {
+            // Whenever a track ends, chosen or random, move on to another random one.
+            if (tracks != null && tracks.Length > 0 && Application.isFocused && !music.isPlaying)
+            {
+                PlayRandom();
+            }
+
+        }   // Update()
+
+
+        private void ApplyTrack()
+        {
+            if (tracks == null)
+            {
+                return;
+            }
+
+            int wanted = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(Setting.MusicTrack)), 0, tracks.Length);
+
+            if (wanted == choice)
+            {
+                return;
+            }
+
+            choice = wanted;
+
+            if (tracks.Length == 0)
+            {
+                fallback = (fallback != null) ? fallback : Music();
+                PlayTrack(fallback, true);
+            }
+            else if (choice == 0)
+            {
+                PlayRandom();
+            }
+            else
+            {
+                current = choice - 1;
+                PlayTrack(tracks[current], false);
+            }
+
+        }   // ApplyTrack()
+
+
+        private void PlayRandom()
+        {
+            int next = Random.Range(0, tracks.Length);
+
+            // Avoid repeating the track that just played.
+            if (tracks.Length > 1 && next == current)
+            {
+                next = (next + 1) % tracks.Length;
+            }
+
+            current = next;
+            PlayTrack(tracks[current], false);
+
+        }   // PlayRandom()
+
+
+        private void PlayTrack(AudioClip clip, bool loop)
+        {
+            music.clip = clip;
+            music.loop = loop;
+            music.Play();
+
+        }   // PlayTrack()
 
 
         public void ApplyVolumes()
         {
             AudioListener.volume = GameSettings.Get(Setting.MasterVolume);
             music.volume         = GameSettings.IsOn(Setting.Music) ? GameSettings.Get(Setting.MusicVolume) : 0f;
+            ApplyTrack();
 
         }   // ApplyVolumes()
 

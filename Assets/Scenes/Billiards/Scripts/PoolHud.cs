@@ -68,6 +68,21 @@ namespace Billiards
         public void SetVisible(bool visible) => root.SetActive(visible);
 
 
+        // A button in the lower right corner of the game screen.
+        public void AddButton(string text, System.Action clicked)
+        {
+            Button button = UiKit.Button(theme, root.transform, text, Vector2.zero, new Vector2(300f, 60f), () =>
+            {
+                // Deselect, so Space or Enter can't press it again.
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+                clicked();
+            });
+
+            Anchor((RectTransform)button.transform, new Vector2(1f, 0f), new Vector2(-20f, 50f), new Vector2(300f, 60f));
+
+        }   // AddButton()
+
+
         // aimBall is the ball in line with the cue, or -1. Text is only rebuilt when something changes.
         public void Refresh(PoolRules rules, PoolPhysics table, int aimBall, bool shotRunning, float power)
         {
@@ -77,6 +92,7 @@ namespace Billiards
                                                 rules.Winner,
                                                 rules.BallInHand,
                                                 rules.Group(0)),
+                                                rules.Shots(0) + rules.Shots(1),
                                                 aimBall, shotRunning, Mathf.RoundToInt(power * 100f), table.PottedThisShot.Count, PottedMask(table));
 
             if (state == shownState)
@@ -94,7 +110,7 @@ namespace Billiards
             status.text = StatusText(rules, table, aimBall, shotRunning);
             potted.text = PottedText(table);
             footer.text = $"Power: {Mathf.RoundToInt(power * 100f)}%     "
-                        +  "Mouse: aim | Hold left button and pull down: power | Tab: view | R: restart | Esc: menu";
+                        +  "Mouse: aim | Hold left button and pull down: power | Tab: view | R: restart | Esc: menu | F1: settings";
 
         }   // Refresh()
 
@@ -142,8 +158,8 @@ namespace Billiards
 
             Vector2 top = new(0.5f, 1f);
 
-            titles [player]       = NewText(panel.transform, 30, top, new Vector2(0f, -12f), new Vector2(450f, 38f));
-            details[player]       = NewText(panel.transform, 24, top, new Vector2(0f, -52f), new Vector2(450f, 32f));
+            titles [player]       = NewText(panel.transform, 36, top, new Vector2(0f, -10f), new Vector2(450f, 44f));
+            details[player]       = NewText(panel.transform, 24, top, new Vector2(0f, -54f), new Vector2(450f, 32f));
             titles [player].color = PlayerColors[player];
 
             for (int i = 0; i < IconCount; i++)
@@ -215,10 +231,15 @@ namespace Billiards
             bool active = (rules.Winner < 0) ? rules.Current == player : rules.Winner == player;
 
             panels [player].alpha = active ? 1f : 0.5f;
-            titles [player].text  = $"{(active ? "> " : "")}PLAYER {player + 1}  -  {rules.GroupName(player)}";
-            details[player].text  = (group == 0) ? "Open table"
-                                  : (left  == 0) ? "On the 8 ball"
-                                  : $"{left} to pot, then the 8";
+            titles [player].text  = $"{(active ? ">  " : "")}PLAYER {player + 1}  -  {rules.GroupName(player)}";
+
+            // What is left to pot is dropped once the rack is over.
+            string remaining      = (rules.Winner >= 0) ? ""
+                                  : (group == 0) ? "Open table     "
+                                  : (left  == 0) ? "On the 8 ball     "
+                                  : $"{left} to pot, then the 8     ";
+
+            details[player].text  = $"{remaining}Shots: {rules.Shots(player)}";
 
             for (int i = 0; i < IconCount; i++)
             {
