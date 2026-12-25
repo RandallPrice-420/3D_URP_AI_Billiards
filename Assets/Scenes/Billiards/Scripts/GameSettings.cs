@@ -5,10 +5,25 @@ namespace Billiards
 {
     public enum Setting
     {
-        MasterVolume, EffectsVolume, MusicVolume, Music,
-        Fullscreen, VSync, Quality, TopDownStart,
-        BallSpeed, CuePower, BallBounce, RailBounce, Friction,
-        AimLine, TargetLine, AimBounces, TargetRings, AimSensitivity, RacksToWin
+        MasterVolume,
+        EffectsVolume,
+        MusicVolume,
+        Music,
+        Fullscreen,
+        VSync,
+        Quality,
+        TopDownStart,
+        BallSpeed,
+        CuePower,
+        BallBounce,
+        RailBounce,
+        Friction,
+        AimLine,
+        TargetLine,
+        AimBounces,
+        TargetRings,
+        AimSensitivity,
+        RacksToWin
     }
 
 

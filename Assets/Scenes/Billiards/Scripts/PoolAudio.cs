@@ -32,6 +32,7 @@ namespace Billiards
             music.clip = Music();
             music.loop = true;
             music.Play();
+
             ApplyVolumes();
 
         }   // Awake()
@@ -45,11 +46,11 @@ namespace Billiards
         }   // ApplyVolumes()
 
 
-        public void Button()                => Play(button,  0.6f);
-        public void Pocket()                => Play(pocket,  1.0f);
-        public void Strike(float power)     => Play(strike,  0.3f + 0.7f * power);
-        public void Click(float speed)      => Play(click,   Mathf.Clamp01(speed / 30f));
-        public void Cushion(float speed)    => Play(cushion, Mathf.Clamp01(speed / 30f));
+        public void Button()             => Play(button,  0.6f);
+        public void Pocket()             => Play(pocket,  1.0f);
+        public void Strike(float power)  => Play(strike,  0.3f + 0.7f * power);
+        public void Click(float speed)   => Play(click,   Mathf.Clamp01(speed / 30f));
+        public void Cushion(float speed) => Play(cushion, Mathf.Clamp01(speed / 30f));
 
 
         private void Play(AudioClip clip, float volume)
@@ -66,7 +67,7 @@ namespace Billiards
         private static AudioClip Tone(string name, float seconds, float frequency, float decay, float noise)
         {
             var samples = new float[(int)(Rate * seconds)];
-            var random  = new System.Random(1);
+            var random   = new System.Random(1);
 
             for (int i = 0; i < samples.Length; i++)
             {

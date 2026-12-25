@@ -183,10 +183,10 @@ namespace Billiards
         private Transform Window(Transform parent, Vector2 size)
         {
             // Dark backing so text stays readable over the bright background art.
-            Image backing = UiKit.Panel(parent, null, new Color(0.02f, 0.05f, 0.1f, 0.85f), UiKit.Centre,
+            Image backing = UiKit.Panel(parent, null, new Color(0.02f, 0.05f, 0.1f, 0.85f), UiKit.Center,
                                         Vector2.zero, size - new Vector2(16f, 16f));
 
-            UiKit.Panel(backing.transform, theme.window, new Color(1f, 1f, 1f, 0.6f), UiKit.Centre, Vector2.zero, size);
+            UiKit.Panel(backing.transform, theme.window, new Color(1f, 1f, 1f, 0.6f), UiKit.Center, Vector2.zero, size);
 
             return backing.transform;
 
@@ -279,8 +279,8 @@ namespace Billiards
             Text result  = UiKit.Label(theme, window, "VICTORY", 80, new Vector2(0f, 130f), new Vector2(700f, 100f));
             result.color = PoolHud.PlayerColors[winner];
 
-            UiKit.Label(theme, window, $"Player {2 - winner}: better luck next time", 34, new Vector2(0f, 40f), new Vector2(800f, 50f));
-            UiKit.Label(theme, window, $"Final score   {score[0]}  -  {score[1]}", 44, new Vector2(0f, -40f), new Vector2(800f, 60f));
+            UiKit.Label(theme, window, $"Player {2 - winner}:  Better luck next time", 34, new Vector2(0f, 40f), new Vector2(800f, 50f));
+            UiKit.Label(theme, window, $"Final Score   {score[0]}  -  {score[1]}", 44, new Vector2(0f, -40f), new Vector2(800f, 60f));
 
             Button(window, "PLAY AGAIN", new Vector2(-190f, -150f), new Vector2(330f, 85f), NewMatch);
             Button(window, "MAIN MENU",  new Vector2( 190f, -150f), new Vector2(330f, 85f), () => Show(Page.Menu));
@@ -315,7 +315,7 @@ namespace Billiards
 
             rows = (RectTransform)new GameObject("Rows", typeof(RectTransform)).transform;
             rows.SetParent(window, false);
-            UiKit.Place(rows, UiKit.Centre, Vector2.zero, Vector2.zero);
+            UiKit.Place(rows, UiKit.Center, Vector2.zero, Vector2.zero);
             BuildRows();
 
             Button(window, "DEFAULTS", new Vector2(-190f, -370f), new Vector2(330f, 80f), () =>

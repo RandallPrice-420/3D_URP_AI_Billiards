@@ -6,11 +6,11 @@ namespace Billiards
     // Simplified 8-ball for two players.
     public sealed class PoolRules
     {
-        public int    Current    { get; private set; }
-        public int    Winner     { get; private set; } = -1;
         public bool   BallInHand { get; set; }
         public bool   Break      { get; private set; } = true;
+        public int    Current    { get; private set; }
         public string Message    { get; private set; } = "Player 1 to break";
+        public int    Winner     { get; private set; } = -1;
 
 
 
