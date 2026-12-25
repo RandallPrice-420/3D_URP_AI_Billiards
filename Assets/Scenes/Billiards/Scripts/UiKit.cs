@@ -55,12 +55,12 @@ namespace Billiards
         public static Image Panel(Transform parent, Sprite sprite, Color colour, Vector2 anchor, Vector2 position, Vector2 size)
         {
             Image image = new GameObject("Panel", typeof(Image)).GetComponent<Image>();
-
-            image.transform.SetParent(parent, false);
-            image.sprite                  = sprite;
             image.color                   = colour;
+            image.sprite                  = sprite;
             image.type                    = Image.Type.Sliced;
             image.pixelsPerUnitMultiplier = 2f;
+            image.transform.SetParent(parent, false);
+
             Place(image.rectTransform, anchor, position, size);
 
             return image;
@@ -74,14 +74,15 @@ namespace Billiards
             Text label = new GameObject("Label", typeof(Text)).GetComponent<Text>();
 
             label.transform.SetParent(parent, false);
+            label.alignment          = alignment;
+            label.color              = Color.white;
             label.font               = theme.font;
             label.fontSize           = fontSize;
-            label.alignment          = alignment;
-            label.text               = text;
-            label.color              = Color.white;
-            label.raycastTarget      = false;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.raycastTarget      = false;
+            label.text               = text;
             label.verticalOverflow   = VerticalWrapMode.Overflow;
+
             Place(label.rectTransform, Center, position, size);
 
             return label;
@@ -103,12 +104,12 @@ namespace Billiards
             var   button = image.gameObject.AddComponent<Button>();
 
             ColorBlock colours       = button.colors;
-            colours.normalColor      = new Color(0.82f, 0.82f, 0.82f);
             colours.highlightedColor = Color.white;
+            colours.normalColor      = new Color(0.82f, 0.82f, 0.82f);
             colours.pressedColor     = new Color(0.55f, 0.55f, 0.55f);
             colours.selectedColor    = colours.normalColor;
-            button.colors            = colours;
-            button.onClick.AddListener(() => clicked());
+            button .colors           = colours;
+            button .onClick.AddListener(() => clicked());
 
             Label(theme, image.transform, text, Mathf.RoundToInt(size.y * 0.48f), Vector2.zero, size);
 
@@ -129,9 +130,9 @@ namespace Billiards
 
             Slider slider        = root.GetComponent<Slider>();
             slider.handleRect    = handle.rectTransform;
-            slider.targetGraphic = handle;
             slider.minValue      = min;
             slider.maxValue      = max;
+            slider.targetGraphic = handle;
             slider.value         = value;
 
             // The handle stretches to the slider's height and keeps its own width.
@@ -144,8 +145,8 @@ namespace Billiards
 
         public static Toggle Toggle(UiTheme theme, Transform parent, Vector2 position, bool value)
         {
-            Image box    = Panel(parent, theme.generic, Color.white, Center, position, new Vector2(40f, 40f));
-            Image check  = Panel(box.transform, null, theme.accent, Center, Vector2.zero, new Vector2(26f, 26f));
+            Image box   = Panel(parent, theme.generic, Color.white, Center, position, new Vector2(40f, 40f));
+            Image check = Panel(box.transform, null, theme.accent, Center, Vector2.zero, new Vector2(26f, 26f));
             var   toggle = box.gameObject.AddComponent<Toggle>();
 
             toggle.targetGraphic = box;
@@ -162,8 +163,8 @@ namespace Billiards
         {
             rect.anchorMin        = anchor;
             rect.anchorMax        = anchor;
-            rect.pivot            = anchor;
             rect.anchoredPosition = position;
+            rect.pivot            = anchor;
             rect.sizeDelta        = size;
 
         }   // Place()

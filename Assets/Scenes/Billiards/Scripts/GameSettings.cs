@@ -38,6 +38,15 @@ namespace Billiards
 
 
 
+        public static void ApplyDisplay()
+        {
+            QualitySettings.SetQualityLevel(Mathf.RoundToInt(Get(Setting.Quality)), true);
+            QualitySettings.vSyncCount = IsOn(Setting.VSync) ? 1 : 0;
+            Screen.fullScreen          = IsOn(Setting.Fullscreen);
+
+        }   // ApplyDisplay()
+
+
         public static float Get(Setting setting)
         {
             Load();
@@ -50,16 +59,6 @@ namespace Billiards
         public static bool IsOn(Setting setting) => Get(setting) > 0.5f;
 
 
-        public static void Set(Setting setting, float value)
-        {
-            Load();
-
-            values[(int)setting] = value;
-            PlayerPrefs.SetFloat(Prefix + setting, value);
-
-        }   // Set()
-
-
         public static void ResetToDefaults()
         {
             foreach (Setting setting in System.Enum.GetValues(typeof(Setting)))
@@ -70,13 +69,15 @@ namespace Billiards
         }   // ResetToDefaults()
 
 
-        public static void ApplyDisplay()
+        public static void Set(Setting setting, float value)
         {
-            QualitySettings.SetQualityLevel(Mathf.RoundToInt(Get(Setting.Quality)), true);
-            QualitySettings.vSyncCount = IsOn(Setting.VSync) ? 1 : 0;
-            Screen.fullScreen          = IsOn(Setting.Fullscreen);
+            Load();
 
-        }   // ApplyDisplay()
+            values[(int)setting] = value;
+            PlayerPrefs.SetFloat(Prefix + setting, value);
+
+        }   // Set()
+
 
 
         private static float Default(Setting setting) => setting switch

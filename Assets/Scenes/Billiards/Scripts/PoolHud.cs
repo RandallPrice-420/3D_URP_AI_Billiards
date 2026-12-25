@@ -21,15 +21,15 @@ namespace Billiards
 
         private readonly Text[]        details = new Text[2];
         private readonly Texture2D[]   faces   = new Texture2D[16];
-        private readonly UiTheme       theme;
-        private readonly GameObject    root;
+        private readonly Text          footer;
         private readonly RawImage[,]   icons   = new RawImage[2, IconCount];
         private readonly CanvasGroup[] panels  = new CanvasGroup[2];
+        private readonly Text          potted;
+        private readonly GameObject    root;
+        private readonly Text          status;
+        private readonly UiTheme       theme;
         private readonly Text[]        titles  = new Text[2];
 
-        private Text status;
-        private Text potted;
-        private Text footer;
         private int  shownState = int.MinValue;
 
 
@@ -52,8 +52,12 @@ namespace Billiards
             Vector2 top    = new(0.5f, 1f);
             Vector2 bottom = new(0.5f, 0f);
 
-            UiKit.Panel(canvas.transform, theme.title, new Color(theme.accent.r, theme.accent.g, theme.accent.b, 0.8f),
-                        top, new Vector2(0f, -20f), new Vector2(900f, 90f));
+            UiKit.Panel(canvas.transform,
+                        theme.title,
+                        new Color(theme.accent.r, theme.accent.g, theme.accent.b, 0.8f),
+                        top,
+                        new Vector2(0f, -20f),
+                        new Vector2(900f, 90f));
 
             status = NewText(canvas.transform, 30, top,    new Vector2(0f, -25f), new Vector2( 820f,  80f));
             potted = NewText(canvas.transform, 28, top,    new Vector2(0f,-105f), new Vector2( 820f,  40f));
@@ -63,9 +67,6 @@ namespace Billiards
 
         }   // PoolHud()
 
-
-
-        public void SetVisible(bool visible) => root.SetActive(visible);
 
 
         // A button in the lower right corner of the game screen.
@@ -93,7 +94,11 @@ namespace Billiards
                                                 rules.BallInHand,
                                                 rules.Group(0)),
                                                 rules.Shots(0) + rules.Shots(1),
-                                                aimBall, shotRunning, Mathf.RoundToInt(power * 100f), table.PottedThisShot.Count, PottedMask(table));
+                                                aimBall,
+                                                shotRunning,
+                                                Mathf.RoundToInt(power * 100f),
+                                                table.PottedThisShot.Count,
+                                                PottedMask(table));
 
             if (state == shownState)
             {
@@ -109,11 +114,25 @@ namespace Billiards
 
             status.text = StatusText(rules, table, aimBall, shotRunning);
             potted.text = PottedText(table);
-            footer.text = $"Power: {Mathf.RoundToInt(power * 100f)}%     "
-                        +  "Mouse: aim | Hold left button and pull down: power | Tab: view | R: restart | Esc: menu | F1: settings";
+            footer.text = $"Power:  {Mathf.RoundToInt(power * 100f)}%     "
+                        +  "Mouse:  aim | Hold left button and pull down:  power | Tab:  view | R:  restart | Esc:  menu | F1:  settings";
 
         }   // Refresh()
 
+
+        public void SetVisible(bool visible) => root.SetActive(visible);
+
+
+
+        private static void Anchor(RectTransform rect, Vector2 anchor, Vector2 offset, Vector2 size)
+        {
+            rect.anchorMin        = anchor;
+            rect.anchorMax        = anchor;
+            rect.anchoredPosition = offset;
+            rect.pivot            = anchor;
+            rect.sizeDelta        = size;
+
+        }   // Anchor()
 
 
         private static Texture2D BuildFace(Texture2D stripes)
@@ -178,26 +197,15 @@ namespace Billiards
         }   // BuildPanel()
 
 
-        private static void Anchor(RectTransform rect, Vector2 anchor, Vector2 offset, Vector2 size)
-        {
-            rect.anchorMin        = anchor;
-            rect.anchorMax        = anchor;
-            rect.pivot            = anchor;
-            rect.anchoredPosition = offset;
-            rect.sizeDelta        = size;
-
-        }   // Anchor()
-
-
         private Text NewText(Transform parent, int size, Vector2 anchor, Vector2 offset, Vector2 area)
         {
             Text text = new GameObject("Text", typeof(Text)).GetComponent<Text>();
 
             text.transform.SetParent(parent, false);
+            text.alignment        = TextAnchor.MiddleCenter;
             text.font             = theme.font;
             text.fontSize         = size;
             text.raycastTarget    = false;
-            text.alignment        = TextAnchor.MiddleCenter;
             text.verticalOverflow = VerticalWrapMode.Overflow;
 
             Anchor(text.rectTransform, anchor, offset, area);
@@ -222,6 +230,25 @@ namespace Billiards
             return mask;
 
         }   // PottedMask()
+
+
+        private static string PottedText(PoolPhysics table)
+        {
+            if (table.PottedThisShot.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            StringBuilder text = new("Potted:");
+
+            foreach (int number in table.PottedThisShot)
+            {
+                text.Append((number == 0) ? "  Cue ball" : $"  {number} ball");
+            }
+
+            return text.ToString();
+
+        }   // PottedText()
 
 
         private void RefreshPanel(PoolRules rules, PoolPhysics table, int player)
@@ -294,25 +321,6 @@ namespace Billiards
             return $"{who}{aim}\n{rules.Message}";
 
         }   // StatusText()
-
-
-        private static string PottedText(PoolPhysics table)
-        {
-            if (table.PottedThisShot.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            StringBuilder text = new("Potted:");
-
-            foreach (int number in table.PottedThisShot)
-            {
-                text.Append(number == 0 ? "  Cue ball" : $"  {number} ball");
-            }
-
-            return text.ToString();
-
-        }   // PottedText()
 
 
     }   // class PoolHud

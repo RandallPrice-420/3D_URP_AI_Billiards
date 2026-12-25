@@ -7,15 +7,14 @@ namespace Billiards
     // Builds the table at runtime, reads input and mirrors the simulation.
     public sealed class PoolGame : MonoBehaviour
     {
+        public PoolAudio   Audio { get; private set; }
         public PoolRules   Rules { get; private set; }
         public PoolPhysics Table { get; private set; }
-        public PoolAudio   Audio { get; private set; }
         public UiTheme     Theme => theme;
 
-        [SerializeField] private UiTheme theme;
 
-        private int  currentBreaker;
-        private bool playing;
+
+        [SerializeField] private UiTheme theme;
 
 
 
@@ -26,20 +25,21 @@ namespace Billiards
         private const int   RingSegments     = 32;
         private const float TablePitch       = 45f;
 
-        private readonly Vector2[]   lastPos = new Vector2[16];
-        private readonly Transform[] views   = new Transform[16];
-
-        private readonly LineRenderer[] rings = new LineRenderer[16];
+        private readonly Vector2[]      lastPos = new Vector2[16];
+        private readonly LineRenderer[] rings   = new LineRenderer[16];
+        private readonly Transform[]    views   = new Transform[16];
 
         private int          aimBall = -1;
         private float        aimAngle;
         private Material     baseMaterial;
         private Camera       cam;
         private bool         charging;
+        private int          currentBreaker;
         private Transform    cue;
         private LineRenderer guide;
         private PoolHud      hud;
         private Vector2      placeTarget;
+        private bool         playing;
         private float        power;
         private float        settle;
         private bool         shotRunning;
@@ -88,12 +88,6 @@ namespace Billiards
 
 
         public void AddHudButton(string text, System.Action clicked) => hud.AddButton(text, clicked);
-
-
-        // Only the top view has a free cursor that can be over a HUD button.
-        private bool PointerOverHud => topView
-                                    && UnityEngine.EventSystems.EventSystem.current != null
-                                    && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
 
 
         public void StartRack(int breaker)
@@ -253,10 +247,10 @@ namespace Billiards
 
             for (int i = 1; i < rings.Length; i++)
             {
-                rings[i]               = NewGuide($"Ring {i}", Color.white);
-                rings[i].useWorldSpace = false;
-                rings[i].loop          = true;
-                rings[i].positionCount = RingSegments;
+                rings[i]                 = NewGuide($"Ring {i}", Color.white);
+                rings[i].useWorldSpace   = false;
+                rings[i].loop            = true;
+                rings[i].positionCount   = RingSegments;
                 rings[i].widthMultiplier = 0.08f;
 
                 for (int s = 0; s < RingSegments; s++)
@@ -278,7 +272,9 @@ namespace Billiards
             for (int i = 1; i < rings.Length; i++)
             {
                 Ball ball   = Table.Balls[i];
-                bool target = onEight ? i == 8 : group != 0 && PoolRules.GroupOf(i) == group;
+                bool target = (onEight)
+                            ? i == 8
+                            : group != 0 && PoolRules.GroupOf(i) == group;
 
                 rings[i].enabled = target && !ball.Potted && (Rules.Winner < 0) && GameSettings.IsOn(Setting.TargetRings);
 
@@ -293,13 +289,13 @@ namespace Billiards
 
 
         private void BuildTable()
-        {
+      {
             const float length = PoolPhysics.HalfLength;
-            const float width  = PoolPhysics.HalfWidth;
+            const float   width  = PoolPhysics.HalfWidth;
 
+            Material hole = NewMaterial(Color.black, 0f);
             Material felt = NewMaterial(new Color(0.04f, 0.38f, 0.22f), 0.05f);
             Material wood = NewMaterial(new Color(0.28f, 0.13f, 0.06f), 0.4f);
-            Material hole = NewMaterial(Color.black, 0f);
 
             Shape(PrimitiveType.Cube, 
                   "Felt",
@@ -352,7 +348,7 @@ namespace Billiards
 
             Table.Step(Time.fixedDeltaTime * GameSettings.Get(Setting.BallSpeed));
 
-            Audio.Click(Table.BallImpact);
+            Audio.Click  (Table.BallImpact);
             Audio.Cushion(Table.CushionImpact);
 
             if (Table.PottedThisShot.Count > pottedBefore)
@@ -391,9 +387,9 @@ namespace Billiards
                 return;
             }
 
+            Vector3 look;
             Vector3 forward = ToWorld(AimDirection, 0f);
             Vector3 target;
-            Vector3 look;
             float   rate;
 
             if (overview)
@@ -411,9 +407,9 @@ namespace Billiards
             else
             {
                 Vector3 focus = ToWorld(Table.Balls[0].Position);
-                target        = focus - forward * 9f + Vector3.up * 4.5f;
                 look          = focus + forward * 3f;
                 rate          = Mathf.Lerp(2.5f, 12f, settle);
+                target        = focus - forward * 9f + Vector3.up * 4.5f;
             }
 
             float blend = 1f - Mathf.Exp(-rate * Time.deltaTime);
@@ -468,10 +464,10 @@ namespace Billiards
         private LineRenderer NewGuide(string name, Color color)
         {
             LineRenderer line      = new GameObject(name).AddComponent<LineRenderer>();
-            line.sharedMaterial    = NewMaterial(color, 0f);
-            line.widthMultiplier   = 0.05f;
             line.positionCount     = 2;
             line.shadowCastingMode = ShadowCastingMode.Off;
+            line.sharedMaterial    = NewMaterial(color, 0f);
+            line.widthMultiplier   = 0.05f;
             line.transform.SetParent(transform);
 
             return line;
@@ -532,6 +528,12 @@ namespace Billiards
         }   // PlaceCueBall()
 
 
+        // Only the top view has a free cursor that can be over a HUD button.
+        private bool PointerOverHud => topView
+                                    && UnityEngine.EventSystems.EventSystem.current != null
+                                    && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+
+
         private void Restart()
         {
 
@@ -555,8 +557,8 @@ namespace Billiards
             Destroy(go.GetComponent<Collider>());
 
             go.transform.SetParent(transform);
-            go.transform.position   = position;
             go.transform.localScale = scale;
+            go.transform.position   = position;
             go.GetComponent<Renderer>().sharedMaterial = material;
 
             return go.transform;
@@ -568,11 +570,12 @@ namespace Billiards
         {
             Audio               = gameObject.AddComponent<PoolAudio>();
             Audio.SetTracks(theme.tracks);
+
             baseMaterial        = GraphicsSettings.currentRenderPipeline.defaultMaterial;
             cam                 = Camera.main;
-            cam.nearClipPlane   = 0.1f;
-            cam.clearFlags      = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.07f, 0.08f, 0.1f);
+            cam.clearFlags      = CameraClearFlags.SolidColor;
+            cam.nearClipPlane   = 0.1f;
             Rules               = new PoolRules();
             Table               = new PoolPhysics();
 
@@ -617,65 +620,6 @@ namespace Billiards
         private static Vector3 ToWorld(Vector2 p, float height = PoolPhysics.Radius) => new(p.x, height, p.y);
 
 
-        private void Update()
-        {
-            if (!playing)
-            {
-                SyncBalls();
-                UpdateAimAids(false);
-                UpdateRings();
-                hud.Refresh(Rules, Table, aimBall, shotRunning, power);
-
-                return;
-            }
-
-            if (Input.GetKeyDown(KeyCode.R) && Rules.Winner < 0)
-            {
-                Restart();
-            }
-
-            if (Input.GetKeyDown(KeyCode.Tab))
-            {
-                topView = !topView;
-            }
-
-            bool placing = (Rules.BallInHand) && (Rules.Winner < 0);
-            bool aiming  = (!shotRunning) && (!placing) && (Rules.Winner < 0);
-
-            // Stays locked in 3D view so that relocking never causes a mouse jump.
-            Cursor.lockState = (topView)
-                             ? CursorLockMode.None
-                             : CursorLockMode.Locked;
-
-            if (placing && !wasPlacing)
-            {
-                placeTarget = Table.Balls[0].Position;
-            }
-
-            wasPlacing = placing;
-
-            if (placing)
-            {
-                PlaceCueBall();
-            }
-            else if (aiming)
-            {
-                Aim();
-            }
-            else
-            {
-                charging = false;
-                power    = 0f;
-            }
-
-            SyncBalls();
-            UpdateAimAids(aiming);
-            UpdateRings();
-            hud.Refresh(Rules, Table, aimBall, shotRunning, power);
-
-        }   // Update()
-
-
         // Draws a ball's path, rebounding off cushions. Returns the ball it strikes, or -1.
         private int Trace(LineRenderer line, Vector2 point, Vector2 dir, int self, out Vector2 end)
         {
@@ -707,13 +651,14 @@ namespace Billiards
 
                     if (along > 0f && square > 0f && along - Mathf.Sqrt(square) < length)
                     {
+                        hit    = -1;
                         length = Mathf.Max(0f, along - Mathf.Sqrt(square));
                         potted = true;
-                        hit    = -1;
                     }
                 }
 
                 point += dir * length;
+
                 line.positionCount++;
                 line.SetPosition(line.positionCount - 1, ToWorld(point));
 
@@ -784,12 +729,74 @@ namespace Billiards
         }   // Travel()
 
 
+        private void Update()
+        {
+            if (!playing)
+            {
+                SyncBalls();
+                UpdateAimAids(false);
+                UpdateRings();
+
+                hud.Refresh(Rules, Table, aimBall, shotRunning, power);
+
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.R) && Rules.Winner < 0)
+            {
+                Restart();
+            }
+
+            if (Input.GetKeyDown(KeyCode.Tab))
+            {
+                topView = !topView;
+            }
+
+            bool placing = (Rules.BallInHand) && (Rules.Winner < 0);
+            bool aiming  = (!shotRunning) && (!placing) && (Rules.Winner < 0);
+
+            // Stays locked in 3D view so that relocking never causes a mouse jump.
+            Cursor.lockState = (topView)
+                             ? CursorLockMode.None
+                             : CursorLockMode.Locked;
+
+            if (placing && !wasPlacing)
+            {
+                placeTarget = Table.Balls[0].Position;
+            }
+
+            wasPlacing = placing;
+
+            if (placing)
+            {
+                PlaceCueBall();
+            }
+            else if (aiming)
+            {
+                Aim();
+            }
+            else
+            {
+                charging = false;
+                power    = 0f;
+            }
+
+            SyncBalls();
+            UpdateAimAids(aiming);
+            UpdateRings();
+
+            hud.Refresh(Rules, Table, aimBall, shotRunning, power);
+
+        }   // Update()
+
+
         private void UpdateAimAids(bool aiming)
         {
-            cue  .gameObject.SetActive(aiming);
+            aimBall             = -1;
             guide.enabled       = aiming && GameSettings.IsOn(Setting.AimLine);
             targetGuide.enabled = false;
-            aimBall             = -1;
+
+            cue.gameObject.SetActive(aiming);
 
             if (!aiming)
             {
