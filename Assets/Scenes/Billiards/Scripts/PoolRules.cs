@@ -9,7 +9,7 @@ namespace Billiards
         public bool   BallInHand { get; set; }
         public bool   Break      { get; private set; } = true;
         public int    Current    { get; private set; }
-        public string Message    { get; private set; } = "Player 1 to break";
+        public string Message    { get; private set; } = "Player  1  to  break";
         public int    Winner     { get; private set; } = -1;
 
 
@@ -23,7 +23,7 @@ namespace Billiards
         public PoolRules(int firstPlayer = 0)
         {
             Current = firstPlayer;
-            Message = $"Player {firstPlayer + 1} to break";
+            Message = $"Player  {firstPlayer + 1}  to  break";
 
         }   // PoolRules()
 
@@ -36,7 +36,7 @@ namespace Billiards
 
         public static int GroupOf(int number) => (number == 0 || number == 8) ? 0 : number < 8 ? 1 : 2;
 
-        public string GroupName(int player)   => _groups[player] == 1 ? "Solids" : _groups[player] == 2 ? "Stripes" : "Open";
+        public string GroupName(int player)   => _groups[player] == 1 ? " Solids" : _groups[player] == 2 ? " Stripes" : " Open";
 
         public int Shots(int player) => _shots[player];
 
@@ -84,23 +84,23 @@ namespace Billiards
 
             if (potted.Contains(0))
             {
-                foul = "Cue ball scratched";
+                foul = " Cue  ball  scratched";
             }
             else if (first < 0)
             {
-                foul = "No ball hit";
+                foul = " No  ball  hit";
             }
             else if (onEight && first != 8)
             {
-                foul = "Must hit the 8 ball first";
+                foul = " Must  hit  the  8  ball  first";
             }
             else if (!onEight && mine != 0 && GroupOf(first) != mine)
             {
-                foul = "Wrong ball hit first";
+                foul = " Wrong  ball  hit  first";
             }
             else if (mine == 0 && !Break && first == 8)
             {
-                foul = "8 ball hit first on an open table";
+                foul = " 8  ball  hit  first  on  an  open  table";
             }
 
             if (potted.Contains(8))
@@ -108,9 +108,9 @@ namespace Billiards
                 if (!Break)
                 {
                     Winner  = (onEight && foul == null) ? me : other;
-                    Message = (Winner == me) ? "The 8 ball was potted cleanly"
-                            : (foul != null) ? $"8 ball potted on a foul: {foul}"
-                            : "8 ball potted too early";
+                    Message = (Winner == me) ? "The  8  ball  was  potted  cleanly"
+                            : (foul != null) ? $"8  ball  potted  on  a  foul.  {foul}"
+                            : "8  ball  potted  too  early";
 
                     return;
                 }
@@ -149,7 +149,7 @@ namespace Billiards
                 BallInHand = true;
 
                 Respot(table, 0);
-                Message = $"{foul}. Player {Current + 1} has ball in hand:  Click to place";
+                Message = $"{foul}.\nPlayer  {Current + 1}  has  ball  in  hand.    Click  to  place";
 
                 return;
             }
@@ -159,7 +159,7 @@ namespace Billiards
                 Current = other;
             }
 
-            Message = $"Player {Current + 1} " + (keepTurn ? " shoots again" : " to shoot");
+            Message = $"Player  {Current + 1}  " + (keepTurn ? " shoots  again" : "  to  shoot");
 
         }   // Resolve()
 

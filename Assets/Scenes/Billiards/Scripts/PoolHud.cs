@@ -59,11 +59,13 @@ namespace Billiards
                         new Vector2(0f, -20f),
                         new Vector2(900f, 90f));
 
-            status = NewText(canvas.transform, 30, top,    new Vector2(0f, -25f), new Vector2( 820f,  80f));
-            potted = NewText(canvas.transform, 28, top,    new Vector2(0f,-105f), new Vector2( 820f,  40f));
-            footer = NewText(canvas.transform, 24, bottom, new Vector2(0f,  10f), new Vector2(1400f,  34f));
+            status = NewText(canvas.transform, 40, top,    new Vector2(0f, -25f), new Vector2( 820f,  80f));
+            potted = NewText(canvas.transform, 38, top,    new Vector2(0f,-105f), new Vector2( 820f,  40f));
+            footer = NewText(canvas.transform, 34, bottom, new Vector2(0f,  10f), new Vector2(1400f,  34f));
 
-            potted.color = new Color(1f, 0.85f, 0.2f);
+            potted.color = UiKit.Gold;
+            status.color = UiKit.Cream;
+            footer.color = new Color(0.45f, 0.82f, 0.78f);
 
         }   // PoolHud()
 
@@ -177,9 +179,12 @@ namespace Billiards
 
             Vector2 top = new(0.5f, 1f);
 
-            titles [player]       = NewText(panel.transform, 36, top, new Vector2(0f, -10f), new Vector2(450f, 44f));
-            details[player]       = NewText(panel.transform, 24, top, new Vector2(0f, -54f), new Vector2(450f, 32f));
+            titles [player]       = NewText(panel.transform, 46, top, new Vector2(0f, -10f), new Vector2(450f, 44f));
+            details[player]       = NewText(panel.transform, 34, top, new Vector2(0f, -54f), new Vector2(450f, 32f));
             titles [player].color = PlayerColors[player];
+            details[player].color = UiKit.Gold;
+
+            panel.gameObject.AddComponent<PanelPulse>().colour = PlayerColors[player];
 
             for (int i = 0; i < IconCount; i++)
             {
@@ -188,7 +193,7 @@ namespace Billiards
                 icon.transform.SetParent(panel.transform, false);
                 Anchor(icon.rectTransform, new Vector2(0f, 0f), new Vector2(14f + i * 56f, 12f), new Vector2(48f, 48f));
 
-                Text number  = NewText(icon.transform, 18, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48f, 48f));
+                Text number  = NewText(icon.transform, 28, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48f, 48f));
                 number.color = Color.black;
 
                 icons[player, i] = icon;
@@ -239,11 +244,11 @@ namespace Billiards
                 return string.Empty;
             }
 
-            StringBuilder text = new("Potted:");
+            StringBuilder text = new("Potted: ");
 
             foreach (int number in table.PottedThisShot)
             {
-                text.Append((number == 0) ? "  Cue ball" : $"  {number} ball");
+                text.Append((number == 0) ? "   Cue  ball" : $"  {number}  ball");
             }
 
             return text.ToString();
@@ -258,15 +263,16 @@ namespace Billiards
             bool active = (rules.Winner < 0) ? rules.Current == player : rules.Winner == player;
 
             panels [player].alpha = active ? 1f : 0.5f;
-            titles [player].text  = $"{(active ? ">  " : "")}PLAYER {player + 1}  -  {rules.GroupName(player)}";
+            panels [player].GetComponent<PanelPulse>().enabled = active;
+            titles [player].text  = $"{(active ? ">   " : "")}PLAYER  {player + 1}   -   {rules.GroupName(player)}";
 
             // What is left to pot is dropped once the rack is over.
             string remaining      = (rules.Winner >= 0) ? ""
-                                  : (group == 0) ? "Open table     "
-                                  : (left  == 0) ? "On the 8 ball     "
-                                  : $"{left} to pot, then the 8     ";
+                                  : (group == 0) ? "Open  table     "
+                                  : (left  == 0) ? "On  the  8  ball     "
+                                  : $"{left}  to  pot,  then  the  8     ";
 
-            details[player].text  = $"{remaining}Shots: {rules.Shots(player)}";
+            details[player].text  = $"{remaining}  Shots:  {rules.Shots(player)}";
 
             for (int i = 0; i < IconCount; i++)
             {
@@ -298,16 +304,16 @@ namespace Billiards
 
             int    player = rules.Current;
             int    group  = rules.Group(player);
-            string who    = $"Player {player + 1} - {rules.GroupName(player)} - ";
+            string who    = $"Player  {player + 1}     -     {rules.GroupName(player)}     -     ";
 
             if (shotRunning)
             {
-                return who + "shot in progress";
+                return who + " shot  in  progress";
             }
 
             if (aimBall < 0)
             {
-                return $"{who}no ball in line\n{rules.Message}";
+                return $"{who}No  ball  in  line\n{rules.Message}";
             }
 
             bool onEight = (group != 0) && (rules.Remaining(table, player) == 0);
@@ -315,8 +321,8 @@ namespace Billiards
                          : group != 0 ? PoolRules.GroupOf(aimBall) != group
                          : aimBall == 8 && !rules.Break;
 
-            string aim = (onEight && aimBall == 8) ? "shooting the 8 ball to win"
-                       : $"aiming at {aimBall} ball{(foul ? " (foul!)" : "")}";
+            string aim = (onEight && aimBall == 8) ? "Shooting  the  8  ball  to  win!"
+                       : $"Aiming  at  {aimBall}  ball{(foul ? "  (foul!)" : "")}";
 
             return $"{who}{aim}\n{rules.Message}";
 

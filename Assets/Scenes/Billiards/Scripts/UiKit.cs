@@ -10,6 +10,12 @@ namespace Billiards
     {
         public static readonly Vector2 Center = new(0.5f, 0.5f);
 
+        // Text palette.
+        public static readonly Color Gold  = new(1f,    0.82f, 0.25f);
+        public static readonly Color Sky   = new(0.55f, 0.88f, 1f);
+        public static readonly Color Mint  = new(0.55f, 1f,    0.72f);
+        public static readonly Color Cream = new(1f,    0.94f, 0.72f);
+
 
 
         public static Canvas NewCanvas(Transform parent, string name, int order)
@@ -75,7 +81,7 @@ namespace Billiards
 
             label.transform.SetParent(parent, false);
             label.alignment          = alignment;
-            label.color              = Color.white;
+            label.color              = Sky;
             label.font               = theme.font;
             label.fontSize           = fontSize;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -93,14 +99,19 @@ namespace Billiards
         public static void Title(UiTheme theme, Transform parent, string text, Vector2 position, float width)
         {
             Image image = Panel(parent, theme.title, theme.accent, Center, position, new Vector2(width, 90f));
-            Label(theme, image.transform, text, 50, Vector2.zero, new Vector2(width, 90f));
+            Text  label = Label(theme, image.transform, text, 50, Vector2.zero, new Vector2(width, 90f));
+
+            label.color = Gold;
+            Outline outline        = label.gameObject.AddComponent<Outline>();
+            outline.effectColor    = new Color(0.55f, 0.2f, 0f, 0.9f);
+            outline.effectDistance = new Vector2(2f, -2f);
 
         }   // Title()
 
 
         public static Button Button(UiTheme theme, Transform parent, string text, Vector2 position, Vector2 size, Action clicked)
         {
-            Image image  = Panel(parent, theme.button, theme.accent, Center, position, size);
+            Image image  = Panel(parent, theme.button, ButtonColour(theme, text), Center, position, size);
             var   button = image.gameObject.AddComponent<Button>();
 
             ColorBlock colours       = button.colors;
@@ -111,11 +122,38 @@ namespace Billiards
             button .colors           = colours;
             button .onClick.AddListener(() => clicked());
 
-            Label(theme, image.transform, text, Mathf.RoundToInt(size.y * 0.48f), Vector2.zero, size);
+            image.gameObject.AddComponent<ButtonFx>();
+
+            Text caption  = Label(theme, image.transform, text, Mathf.RoundToInt(size.y * 0.48f), Vector2.zero, size);
+            caption.color = Cream;
+            caption.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.8f);
 
             return button;
 
         }   // Button()
+
+
+        // Buttons are colour coded by what they do.
+        private static Color ButtonColour(UiTheme theme, string text)
+        {
+            if (text.StartsWith("PLAY") || text.StartsWith("NEXT") || text == "RESUME")
+            {
+                return new Color(0.1f, 0.85f, 0.35f);
+            }
+
+            if (text.StartsWith("SETTINGS"))
+            {
+                return new Color(0.65f, 0.35f, 1f);
+            }
+
+            if (text == "QUIT" || text == "MAIN MENU")
+            {
+                return new Color(1f, 0.28f, 0.3f);
+            }
+
+            return (text == "RESTART RACK") ? new Color(1f, 0.55f, 0.1f) : theme.accent;
+
+        }   // ButtonColour()
 
 
         public static Slider Slider(UiTheme theme, Transform parent, Vector2 position, float width, float min, float max, float value)

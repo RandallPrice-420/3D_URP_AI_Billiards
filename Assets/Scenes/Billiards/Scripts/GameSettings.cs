@@ -24,7 +24,9 @@ namespace Billiards
         TargetRings,
         AimSensitivity,
         RacksToWin,
-        MusicTrack    // 0 = random, otherwise 1-based track number.
+        MusicTrack,   // 0 = random, otherwise 1-based track number.
+        FeltColor,    // 0 = default, otherwise 1-based list position.
+        TableStyle    // 0 = default, otherwise 1-based list position.
     }
 
 

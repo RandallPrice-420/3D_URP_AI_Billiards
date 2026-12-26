@@ -109,6 +109,29 @@ namespace Billiards
 
 
 
+        private void Awake()
+        {
+            Audio               = gameObject.AddComponent<PoolAudio>();
+            Audio.SetTracks(theme.tracks);
+
+            baseMaterial        = GraphicsSettings.currentRenderPipeline.defaultMaterial;
+            cam                 = Camera.main;
+            cam.backgroundColor = new Color(0.07f, 0.08f, 0.1f);
+            cam.clearFlags      = CameraClearFlags.SolidColor;
+            cam.nearClipPlane   = 0.1f;
+            Rules               = new PoolRules();
+            Table               = new PoolPhysics();
+
+            BuildTable();
+            BuildBalls();
+            BuildAimAids();
+            BuildRings();
+            BuildHud();
+            ApplySettings();
+
+        }   // Awake()
+
+
         private void Aim()
         {
             if (Input.GetMouseButtonDown(0) && !PointerOverHud)
@@ -263,31 +286,6 @@ namespace Billiards
         }   // BuildRings()
 
 
-        private void UpdateRings()
-        {
-            int  player  = Rules.Current;
-            int  group   = Rules.Group(player);
-            bool onEight = (group != 0) && (Rules.Remaining(Table, player) == 0);
-
-            for (int i = 1; i < rings.Length; i++)
-            {
-                Ball ball   = Table.Balls[i];
-                bool target = (onEight)
-                            ? i == 8
-                            : group != 0 && PoolRules.GroupOf(i) == group;
-
-                rings[i].enabled = target && !ball.Potted && (Rules.Winner < 0) && GameSettings.IsOn(Setting.TargetRings);
-
-                if (rings[i].enabled)
-                {
-                    rings[i].transform.position = ToWorld(ball.Position, 0.02f);
-                    rings[i].sharedMaterial.SetColor("_BaseColor", PoolHud.PlayerColors[player]);
-                }
-            }
-
-        }   // UpdateRings()
-
-
         private void BuildTable()
       {
             const float length = PoolPhysics.HalfLength;
@@ -367,6 +365,33 @@ namespace Billiards
         }   // FixedUpdate()
 
 
+        // Camera position at the given heading from which all four outer rail corners are on screen.
+        private void FitTable(float yaw, out Vector3 position, out Vector3 look)
+        {
+            const float x = PoolPhysics.HalfLength + 1.4f;
+            const float z = PoolPhysics.HalfWidth  + 1.4f;
+
+            Quaternion rotation = Quaternion.Euler(TablePitch, yaw, 0f);
+            Quaternion toCamera = Quaternion.Inverse(rotation);
+            float      tanY     = Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad) * FitMargin;
+            float      tanX     = tanY * cam.aspect;
+            float      distance = 0f;
+
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 corner = toCamera * new Vector3((i & 1) == 0 ? -x : x, 0.4f, (i & 2) == 0 ? -z : z);
+
+                distance = Mathf.Max(distance,
+                                     Mathf.Abs(corner.x) / tanX - corner.z,
+                                     Mathf.Abs(corner.y) / tanY - corner.z);
+            }
+
+            position = rotation * Vector3.back * distance;
+            look     = Vector3.zero;
+
+        }   // FitTable()
+
+
         private void LateUpdate()
         {
             cam.orthographic = topView;
@@ -419,33 +444,6 @@ namespace Billiards
             cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation, Quaternion.LookRotation(look - cam.transform.position), blend);
 
         }   // LateUpdate()
-
-
-        // Camera position at the given heading from which all four outer rail corners are on screen.
-        private void FitTable(float yaw, out Vector3 position, out Vector3 look)
-        {
-            const float x = PoolPhysics.HalfLength + 1.4f;
-            const float z = PoolPhysics.HalfWidth  + 1.4f;
-
-            Quaternion rotation = Quaternion.Euler(TablePitch, yaw, 0f);
-            Quaternion toCamera = Quaternion.Inverse(rotation);
-            float      tanY     = Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad) * FitMargin;
-            float      tanX     = tanY * cam.aspect;
-            float      distance = 0f;
-
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 corner = toCamera * new Vector3((i & 1) == 0 ? -x : x, 0.4f, (i & 2) == 0 ? -z : z);
-
-                distance = Mathf.Max(distance,
-                                     Mathf.Abs(corner.x) / tanX - corner.z,
-                                     Mathf.Abs(corner.y) / tanY - corner.z);
-            }
-
-            position = rotation * Vector3.back * distance;
-            look     = Vector3.zero;
-
-        }   // FitTable()
 
 
         private bool MouseOnTable(out Vector2 point)
@@ -564,29 +562,6 @@ namespace Billiards
             return go.transform;
 
         }   // Shape()
-
-
-        private void Awake()
-        {
-            Audio               = gameObject.AddComponent<PoolAudio>();
-            Audio.SetTracks(theme.tracks);
-
-            baseMaterial        = GraphicsSettings.currentRenderPipeline.defaultMaterial;
-            cam                 = Camera.main;
-            cam.backgroundColor = new Color(0.07f, 0.08f, 0.1f);
-            cam.clearFlags      = CameraClearFlags.SolidColor;
-            cam.nearClipPlane   = 0.1f;
-            Rules               = new PoolRules();
-            Table               = new PoolPhysics();
-
-            BuildTable();
-            BuildBalls();
-            BuildAimAids();
-            BuildRings();
-            BuildHud();
-            ApplySettings();
-
-        }   // Awake()
 
 
         private void SyncBalls()
@@ -824,6 +799,31 @@ namespace Billiards
                                        Quaternion.LookRotation(forward) * Quaternion.Euler(4f, 0f, 0f));
 
         }   // UpdateAimAids()
+
+
+        private void UpdateRings()
+        {
+            int  player  = Rules.Current;
+            int  group   = Rules.Group(player);
+            bool onEight = (group != 0) && (Rules.Remaining(Table, player) == 0);
+
+            for (int i = 1; i < rings.Length; i++)
+            {
+                Ball ball   = Table.Balls[i];
+                bool target = (onEight)
+                            ? i == 8
+                            : group != 0 && PoolRules.GroupOf(i) == group;
+
+                rings[i].enabled = target && !ball.Potted && (Rules.Winner < 0) && GameSettings.IsOn(Setting.TargetRings);
+
+                if (rings[i].enabled)
+                {
+                    rings[i].transform.position = ToWorld(ball.Position, 0.02f);
+                    rings[i].sharedMaterial.SetColor("_BaseColor", PoolHud.PlayerColors[player]);
+                }
+            }
+
+        }   // UpdateRings()
 
 
     }   // class PoolGame
