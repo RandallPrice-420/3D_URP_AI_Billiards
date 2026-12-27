@@ -19,6 +19,12 @@ namespace Billiards
         private const int IconCount  = 8;    // Seven group balls plus the 8.
         private const int IconPixels = 64;
 
+        // Brightened ball colours for text, for balls 1 to 8.
+        private static readonly string[] BallTextColors =
+        {
+            "#FFE030", "#5C8CFF", "#FF4848", "#C070FF", "#FF9020", "#30E080", "#F06080", "#B0B0B0"
+        };
+
         private readonly Text[]        details = new Text[2];
         private readonly Texture2D[]   faces   = new Texture2D[16];
         private readonly Text          footer;
@@ -64,6 +70,7 @@ namespace Billiards
             footer = NewText(canvas.transform, 34, bottom, new Vector2(0f,  10f), new Vector2(1400f,  34f));
 
             potted.color = UiKit.Gold;
+            potted.horizontalOverflow = HorizontalWrapMode.Overflow;
             status.color = UiKit.Cream;
             footer.color = new Color(0.45f, 0.82f, 0.78f);
 
@@ -167,7 +174,7 @@ namespace Billiards
         private void BuildPanel(Transform parent, int player, Vector2 anchor, Vector2 offset)
         {
             Image panel    = UiKit.Panel(parent, theme.window, Color.white, anchor, offset, new Vector2(470f, 150f));
-            panel.name     = $"Player {player + 1}";
+            panel.name     = $"Player  {player + 1}";
             panels[player] = panel.gameObject.AddComponent<CanvasGroup>();
 
             var bar = new GameObject("Colour Bar", typeof(Image));
@@ -237,6 +244,7 @@ namespace Billiards
         }   // PottedMask()
 
 
+        // Balls potted this shot, in number order: cue (0), solids, the 8, then stripes.
         private static string PottedText(PoolPhysics table)
         {
             if (table.PottedThisShot.Count == 0)
@@ -244,11 +252,30 @@ namespace Billiards
                 return string.Empty;
             }
 
-            StringBuilder text = new("Potted: ");
+            var sorted = new System.Collections.Generic.List<int>(table.PottedThisShot);
+            sorted.Sort();
 
-            foreach (int number in table.PottedThisShot)
+            StringBuilder text  = new("Potted:");
+            string        shown = null;
+
+            foreach (int number in sorted)
             {
-                text.Append((number == 0) ? "   Cue  ball" : $"  {number}  ball");
+                string group = (number == 0) ? "<color=#FFFFFF>CUE</color>"
+                             : (number <  8) ? "<color=#FFB020>SOLIDS</color>"
+                             : (number == 8) ? "<color=#D0D0D0>EIGHT</color>"
+                             :                 "<color=#5CFFB0>STRIPES</color>";
+
+                if (group != shown)
+                {
+                    text.Append(shown == null ? "   " : "   <color=#7090C0>|</color>   ").Append(group);
+                    shown = group;
+                }
+
+                if (number > 0)
+                {
+                    string colour = BallTextColors[(number <= 8) ? number - 1 : number - 9];
+                    text.Append($"  <color={colour}>{number}</color>");
+                }
             }
 
             return text.ToString();

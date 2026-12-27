@@ -5,28 +5,34 @@ namespace Billiards
 {
     public enum Setting
     {
-        MasterVolume,
-        EffectsVolume,
-        MusicVolume,
-        Music,
-        Fullscreen,
-        VSync,
-        Quality,
-        TopDownStart,
+        AimBounces,
+        AimLine,
+        AimSensitivity,
+        BallBounce,
         BallSpeed,
         CuePower,
-        BallBounce,
-        RailBounce,
-        Friction,
-        AimLine,
-        TargetLine,
-        AimBounces,
-        TargetRings,
-        AimSensitivity,
-        RacksToWin,
-        MusicTrack,   // 0 = random, otherwise 1-based track number.
+        EffectsVolume,
         FeltColor,    // 0 = default, otherwise 1-based list position.
-        TableStyle    // 0 = default, otherwise 1-based list position.
+        Friction,
+        Fullscreen,
+        MasterVolume,
+        MatchCoins,
+        MatchCoinsMax,
+        MatchCoinsMin,
+        Music,
+        MusicTrack,   // 0 = random,  otherwise 1-based track number.
+        MusicVolume,
+        Quality,
+        RackCoins,
+        RackCoinsMax,
+        RackCoinsMin,
+        RacksToWin,
+        RailBounce,
+        TableStyle,   // 0 = default, otherwise 1-based list position.
+        TargetLine,
+        TargetRings,
+        TopDownStart,
+        VSync
     }
 
 
@@ -84,25 +90,31 @@ namespace Billiards
 
         private static float Default(Setting setting) => setting switch
         {
-            Setting.MasterVolume   => 0.8f,
-            Setting.EffectsVolume  => 0.8f,
-            Setting.MusicVolume    => 0.4f,
-            Setting.Music          => 1f,
-            Setting.Fullscreen     => Screen.fullScreen ? 1f : 0f,
-            Setting.VSync          => 1f,
-            Setting.Quality        => QualitySettings.GetQualityLevel(),
-            Setting.TopDownStart   => 0f,
+            Setting.AimBounces     => 2f,
+            Setting.AimLine        => 1f,
+            Setting.AimSensitivity => 2f,
+            Setting.BallBounce     => 0.95f,
             Setting.BallSpeed      => 1f,
             Setting.CuePower       => 75f,
-            Setting.BallBounce     => 0.95f,
-            Setting.RailBounce     => 0.8f,
+            Setting.EffectsVolume  => 0.8f,
             Setting.Friction       => 2.2f,
-            Setting.AimLine        => 1f,
-            Setting.TargetLine     => 1f,
-            Setting.AimBounces     => 2f,
-            Setting.TargetRings    => 1f,
-            Setting.AimSensitivity => 2f,
+            Setting.Fullscreen     => Screen.fullScreen ? 1f : 0f,
+            Setting.MasterVolume   => 0.8f,
+            Setting.MatchCoins     => 10f,
+            Setting.MatchCoinsMax  => 100f,
+            Setting.MatchCoinsMin  => 10f,
+            Setting.Music          => 1f,
+            Setting.MusicVolume    => 0.4f,
+            Setting.Quality        => QualitySettings.GetQualityLevel(),
+            Setting.RackCoins      => 1f,
+            Setting.RackCoinsMax   => 10f,
+            Setting.RackCoinsMin   => 1f,
             Setting.RacksToWin     => 2f,
+            Setting.RailBounce     => 0.8f,
+            Setting.TargetLine     => 1f,
+            Setting.TargetRings    => 1f,
+            Setting.TopDownStart   => 0f,
+            Setting.VSync          => 1f,
             _                      => 0f
         };
 

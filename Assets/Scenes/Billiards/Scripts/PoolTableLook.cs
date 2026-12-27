@@ -20,42 +20,18 @@ namespace Billiards
     [RequireComponent(typeof(PoolGame))]
     public sealed class PoolTableLook : MonoBehaviour
     {
-        public Material[]  feltColors = new Material[0];
-        public TableSkin[] skins      = new TableSkin[0];
+        public Material[]    feltColors = new Material[0];
+        public TableSkin[]   skins      = new TableSkin[0];
 
-        private const float RailWidth  = 1.4f;
-        private const float SkinHeight = 0.405f;    // Just above the rails, below the pocket tops.
+        private const float  RailWidth  = 1.4f;
+        private const float  SkinHeight = 0.405f;    // Just above the rails, below the pocket tops.
 
-        private Renderer     felt;
         private Material     defaultFelt;
-        private MeshRenderer skinRenderer;
-        private Material     skinMaterial;
+        private Renderer     felt;
         private Mesh         mesh;
+        private Material     skinMaterial;
+        private MeshRenderer skinRenderer;
 
-
-
-        private void Start()
-        {
-            felt        = transform.Find("Felt").GetComponent<Renderer>();
-            defaultFelt = felt.sharedMaterial;
-
-            var skin = new GameObject("Table Skin", typeof(MeshFilter), typeof(MeshRenderer));
-            skin.transform.SetParent(transform, false);
-
-            mesh = new Mesh { name = "Table Skin" };
-            skin.GetComponent<MeshFilter>().sharedMesh = mesh;
-
-            skinMaterial = new Material(defaultFelt);
-            skinMaterial.SetColor("_BaseColor", Color.white);
-            skinMaterial.SetFloat("_Smoothness", 0.1f);
-
-            skinRenderer                   = skin.GetComponent<MeshRenderer>();
-            skinRenderer.sharedMaterial    = skinMaterial;
-            skinRenderer.shadowCastingMode = ShadowCastingMode.Off;
-
-            Apply();
-
-        }   // Start()
 
 
         // 0 keeps the original look, otherwise the values are 1-based list positions.
@@ -66,6 +42,8 @@ namespace Billiards
 
             felt.sharedMaterial  = (colour == 0) ? defaultFelt : feltColors[colour - 1];
             skinRenderer.enabled = style > 0;
+
+            ColourGuides(felt.sharedMaterial.GetColor("_BaseColor"));
 
             if (style > 0)
             {
@@ -90,8 +68,8 @@ namespace Billiards
             var vertices  = new Vector3[16];
             var uvs       = new Vector2[16];
             var normals   = new Vector3[16];
-            var triangles = new int[8 * 6];
-            int t         = 0;
+            var    triangles = new int[8 * 6];
+            int          t         = 0;
 
             for (int row = 0; row < 4; row++)
             {
@@ -99,8 +77,8 @@ namespace Billiards
                 {
                     int i       = row * 4 + column;
                     vertices[i] = new Vector3(xs[column], SkinHeight, zs[row]);
-                    uvs[i]      = new Vector2(skin.u[column], skin.v[row]);
-                    normals[i]  = Vector3.up;
+                    uvs     [i] = new Vector2(skin.u[column], skin.v[row]);
+                    normals [i] = Vector3.up;
 
                     if (row == 3 || column == 3 || (row == 1 && column == 1))
                     {
@@ -123,6 +101,90 @@ namespace Billiards
             mesh.triangles = triangles;
 
         }   // BuildRing()
+
+
+        // Picks the two bright or dark colours that stand furthest from the felt.
+        private void ColourGuides(Color cloth)
+        {
+            Color[] choices =
+            {
+                Color.white,
+                new(1.00f, 0.95f, 0.0f),
+                new(0.00f, 1.00f, 1.0f),
+                new(1.00f, 0.20f, 0.9f),
+                new(0.55f, 1.00f, 0.0f),
+                Color.black
+            };
+
+            // Green counts most towards how different two colours look.
+            float Difference(Color c) => 3f * Mathf.Pow(c.r - cloth.r, 2f)
+                                       + 6f * Mathf.Pow(c.g - cloth.g, 2f)
+                                       + 1f * Mathf.Pow(c.b - cloth.b, 2f);
+
+            System.Array.Sort(choices, (a, b) => Difference(b).CompareTo(Difference(a)));
+
+            SetGuide("Aim  Guide",    choices[0]);
+            SetGuide("Target  Guide", choices[1]);
+
+        }   // ColourGuides()
+
+
+        private void SetGuide(string guideName, Color colour)
+        {
+            // Compare without spaces, so renaming "Aim Guide" with extra spacing still matches.
+            Transform guide = null;
+
+            foreach (Transform child in transform)
+            {
+                if (child.name.Replace(" ", "") == guideName.Replace(" ", ""))
+                {
+                    guide = child;
+                }
+            }
+
+            if (guide == null)
+            {
+                return;
+            }
+
+            LineRenderer line = guide.GetComponent<LineRenderer>();
+
+            // Unlit, so the line keeps its colour in the dim room.
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
+
+            if (unlit != null)
+            {
+                line.sharedMaterial.shader = unlit;
+            }
+
+            line.sharedMaterial.SetColor("_BaseColor", colour);
+            line.widthMultiplier = 0.08f;
+
+        }   // SetGuide()
+
+
+        private void Start()
+        {
+            felt        = transform.Find("Felt").GetComponent<Renderer>();
+            defaultFelt = felt.sharedMaterial;
+
+            var skin = new GameObject("Table Skin", typeof(MeshFilter), typeof(MeshRenderer));
+            skin.transform.SetParent(transform, false);
+
+            mesh = new Mesh { name = "Table Skin" };
+            skin.GetComponent<MeshFilter>().sharedMesh = mesh;
+
+            skinMaterial = new Material(defaultFelt);
+            skinMaterial.SetColor("_BaseColor", Color.white);
+            skinMaterial.SetFloat("_Smoothness", 0.1f);
+
+            skinRenderer                   = skin.GetComponent<MeshRenderer>();
+            skinRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            skinRenderer.sharedMaterial    = skinMaterial;
+
+            Apply();
+
+        }   // Start()
 
 
     }   // class PoolTableLook

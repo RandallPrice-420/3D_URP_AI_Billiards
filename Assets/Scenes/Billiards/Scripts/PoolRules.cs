@@ -32,14 +32,14 @@ namespace Billiards
 
         public void CountShot()      => _shots[Current]++;
 
+
         public int Group(int player) => _groups[player];
+
 
         public static int GroupOf(int number) => (number == 0 || number == 8) ? 0 : number < 8 ? 1 : 2;
 
+        
         public string GroupName(int player)   => _groups[player] == 1 ? " Solids" : _groups[player] == 2 ? " Stripes" : " Open";
-
-        public int Shots(int player) => _shots[player];
-
 
 
         // Balls of the player's group still on the table (0 while the table is open).
@@ -159,7 +159,7 @@ namespace Billiards
                 Current = other;
             }
 
-            Message = $"Player  {Current + 1}  " + (keepTurn ? " shoots  again" : "  to  shoot");
+            Message = $"Player  {Current + 1}  " + (keepTurn ? " shoots  again" : " to  shoot");
 
         }   // Resolve()
 
@@ -182,6 +182,9 @@ namespace Billiards
             table.Place(number, spot);
 
         }   // Respot()
+
+
+        public int Shots(int player) => _shots[player];
 
 
     }   // class PoolRules

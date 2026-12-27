@@ -8,13 +8,13 @@ namespace Billiards
     // Builds styled uGUI elements from a theme.
     public static class UiKit
     {
-        public static readonly Vector2 Center = new(0.5f, 0.5f);
 
         // Text palette.
-        public static readonly Color Gold  = new(1f,    0.82f, 0.25f);
-        public static readonly Color Sky   = new(0.55f, 0.88f, 1f);
-        public static readonly Color Mint  = new(0.55f, 1f,    0.72f);
-        public static readonly Color Cream = new(1f,    0.94f, 0.72f);
+        public static readonly Color   Cream  = new(1.00f, 0.94f, 0.72f);
+        public static readonly Color   Gold   = new(1.00f, 0.82f, 0.25f);
+        public static readonly Color   Mint   = new(0.55f, 1.00f, 0.72f);
+        public static readonly Color   Sky    = new(0.55f, 0.88f, 1.00f);
+        public static readonly Vector2 Center = new(0.5f, 0.5f);
 
 
 
@@ -28,9 +28,9 @@ namespace Billiards
             canvas.sortingOrder = order;
 
             CanvasScaler scaler        = go.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight  = 0.5f;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
 
             return canvas;
 
@@ -44,14 +44,14 @@ namespace Billiards
             go.transform.SetParent(parent, false);
 
             Image image  = go.GetComponent<Image>();
-            image.sprite = sprite;
             image.color  = colour;
+            image.sprite = sprite;
 
             RectTransform rect = image.rectTransform;
-            rect.anchorMin     = Vector2.zero;
             rect.anchorMax     = Vector2.one;
-            rect.offsetMin     = Vector2.zero;
+            rect.anchorMin     = Vector2.zero;
             rect.offsetMax     = Vector2.zero;
+            rect.offsetMin     = Vector2.zero;
 
             return go;
 
@@ -62,9 +62,9 @@ namespace Billiards
         {
             Image image = new GameObject("Panel", typeof(Image)).GetComponent<Image>();
             image.color                   = colour;
+            image.pixelsPerUnitMultiplier = 2f;
             image.sprite                  = sprite;
             image.type                    = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = 2f;
             image.transform.SetParent(parent, false);
 
             Place(image.rectTransform, anchor, position, size);
@@ -79,7 +79,6 @@ namespace Billiards
         {
             Text label = new GameObject("Label", typeof(Text)).GetComponent<Text>();
 
-            label.transform.SetParent(parent, false);
             label.alignment          = alignment;
             label.color              = Sky;
             label.font               = theme.font;
@@ -88,6 +87,7 @@ namespace Billiards
             label.raycastTarget      = false;
             label.text               = text;
             label.verticalOverflow   = VerticalWrapMode.Overflow;
+            label.transform.SetParent(parent, false);
 
             Place(label.rectTransform, Center, position, size);
 
@@ -98,8 +98,8 @@ namespace Billiards
 
         public static void Title(UiTheme theme, Transform parent, string text, Vector2 position, float width)
         {
-            Image image = Panel(parent, theme.title, theme.accent, Center, position, new Vector2(width, 90f));
-            Text  label = Label(theme, image.transform, text, 50, Vector2.zero, new Vector2(width, 90f));
+            Image image = Panel(parent, theme.title,     theme.accent, Center, position,     new Vector2(width, 90f));
+            Text  label = Label(theme,  image.transform, text,         75,     Vector2.zero, new Vector2(width, 90f));
 
             label.color = Gold;
             Outline outline        = label.gameObject.AddComponent<Outline>();
@@ -146,12 +146,12 @@ namespace Billiards
                 return new Color(0.65f, 0.35f, 1f);
             }
 
-            if (text == "QUIT" || text == "MAIN MENU")
+            if (text == "QUIT" || text == "MAIN  MENU")
             {
                 return new Color(1f, 0.28f, 0.3f);
             }
 
-            return (text == "RESTART RACK") ? new Color(1f, 0.55f, 0.1f) : theme.accent;
+            return (text == "RESTART  RACK") ? new Color(1f, 0.55f, 0.1f) : theme.accent;
 
         }   // ButtonColour()
 
@@ -187,10 +187,10 @@ namespace Billiards
             Image check = Panel(box.transform, null, theme.accent, Center, Vector2.zero, new Vector2(26f, 26f));
             var   toggle = box.gameObject.AddComponent<Toggle>();
 
-            toggle.targetGraphic = box;
             toggle.graphic       = check;
             toggle.isOn          = !value;    // Forces the checkmark to match the value.
             toggle.isOn          = value;
+            toggle.targetGraphic = box;
 
             return toggle;
 
@@ -199,9 +199,9 @@ namespace Billiards
 
         public static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
         {
-            rect.anchorMin        = anchor;
-            rect.anchorMax        = anchor;
             rect.anchoredPosition = position;
+            rect.anchorMax        = anchor;
+            rect.anchorMin        = anchor;
             rect.pivot            = anchor;
             rect.sizeDelta        = size;
 

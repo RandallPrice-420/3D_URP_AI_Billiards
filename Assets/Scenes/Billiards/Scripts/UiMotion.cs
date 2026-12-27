@@ -15,29 +15,29 @@ namespace Billiards
         private bool  pressed;
         private float scale = 1f;
 
+        public void OnPointerDown (PointerEventData data) => pressed = true;
         public void OnPointerEnter(PointerEventData data) => hover   = true;
         public void OnPointerExit (PointerEventData data) => hover   = false;
-        public void OnPointerDown (PointerEventData data) => pressed = true;
         public void OnPointerUp   (PointerEventData data) => pressed = false;
 
 
         private void OnDisable()
         {
-            hover                = false;
-            pressed              = false;
-            scale                = 1f;
-            transform.localScale = Vector3.one;
+            hover                   = false;
+            pressed                 = false;
+            scale                   = 1f;
             transform.localRotation = Quaternion.identity;
+            transform.localScale    = Vector3.one;
 
         }   // OnDisable()
 
 
         private void Update()
         {
+            float pulse  = hover   ? Mathf.Sin(Time.unscaledTime * 8f) * 0.015f : 0f;
+            float sway   = hover   ? Mathf.Sin(Time.unscaledTime * 6f) * 0.8f   : 0f;
             float target = pressed ? 0.92f : hover ? 1.1f : 1f;
             scale        = Mathf.Lerp(scale, target, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
-            float pulse  = hover ? Mathf.Sin(Time.unscaledTime * 8f) * 0.015f : 0f;
-            float sway   = hover ? Mathf.Sin(Time.unscaledTime * 6f) * 0.8f : 0f;
 
             transform.localScale    = Vector3.one * (scale + pulse);
             transform.localRotation = Quaternion.Euler(0f, 0f, sway);
@@ -54,7 +54,10 @@ namespace Billiards
     {
         public Color colour = Color.white;
 
+
+
         private Outline outline;
+
 
 
         private void Awake()
@@ -70,7 +73,7 @@ namespace Billiards
 
         private void OnDisable()
         {
-            outline.enabled      = false;
+            outline  .enabled    = false;
             transform.localScale = Vector3.one;
 
         }   // OnDisable()
@@ -80,8 +83,8 @@ namespace Billiards
         {
             float wave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
 
-            outline.effectColor  = new Color(colour.r, colour.g, colour.b, 0.25f + 0.65f * wave);
-            transform.localScale = Vector3.one * (1f + 0.035f * wave);
+            outline  .effectColor = new Color(colour.r, colour.g, colour.b, 0.25f + 0.65f * wave);
+            transform.localScale  = Vector3.one * (1f + 0.035f * wave);
 
         }   // Update()
 
@@ -113,12 +116,12 @@ namespace Billiards
                 transition.group = target.AddComponent<CanvasGroup>();
             }
 
-            transition.from                 = from;
-            transition.to                   = to;
             transition.duration             = duration;
+            transition.from                 = from;
+            transition.group.blocksRaycasts = !leaving;
             transition.leaving              = leaving;
             transition.time                 = 0f;
-            transition.group.blocksRaycasts = !leaving;
+            transition.to                   = to;
             transition.Apply(0f);
 
         }   // Play()
@@ -143,10 +146,10 @@ namespace Billiards
         {
             // Arrivals overshoot slightly and settle.
             float back  = 1f + 2.7f * Mathf.Pow(t - 1f, 3f) + 1.7f * Mathf.Pow(t - 1f, 2f);
-            float eased = leaving ? t * t : back;
+            float eased = (leaving) ? t * t : back;
 
             transform.localScale = Vector3.one * Mathf.LerpUnclamped(from, to, eased);
-            group.alpha          = leaving ? 1f - t : Mathf.Clamp01(t * 1.6f);
+            group.alpha          = (leaving) ? 1f - t : Mathf.Clamp01(t * 1.6f);
 
         }   // Apply()
 
@@ -185,48 +188,5 @@ namespace Billiards
 
 
     }   // class UiBanner
-
-
-
-    // Falling confetti for the win screens.
-    public sealed class UiConfetti : MonoBehaviour
-    {
-        private const int Count = 90;
-
-        private readonly RectTransform[] pieces = new RectTransform[Count];
-        private readonly Vector2[]       speeds = new Vector2[Count];
-
-
-        private void Start()
-        {
-            for (int i = 0; i < Count; i++)
-            {
-                Image image         = new GameObject("Confetti", typeof(Image)).GetComponent<Image>();
-                image.color         = Color.HSVToRGB(Random.value, 0.8f, 1f);
-                image.raycastTarget = false;
-
-                pieces[i] = image.rectTransform;
-                pieces[i].SetParent(transform, false);
-                pieces[i].sizeDelta        = new Vector2(12f, 20f);
-                pieces[i].anchoredPosition = new Vector2(Random.Range(-960f, 960f), Random.Range(560f, 1400f));
-
-                speeds[i] = new Vector2(Random.Range(-60f, 60f), Random.Range(-420f, -220f));
-            }
-
-        }   // Start()
-
-
-        private void Update()
-        {
-            for (int i = 0; i < Count; i++)
-            {
-                pieces[i].anchoredPosition += speeds[i] * Time.unscaledDeltaTime;
-                pieces[i].Rotate(speeds[i].x * Time.unscaledDeltaTime * 3f, 0f, speeds[i].y * Time.unscaledDeltaTime);
-            }
-
-        }   // Update()
-
-
-    }   // class UiConfetti
 
 }   // namespace Billiards

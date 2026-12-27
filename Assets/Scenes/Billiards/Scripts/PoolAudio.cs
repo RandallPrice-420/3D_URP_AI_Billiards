@@ -8,19 +8,24 @@ namespace Billiards
     {
         private const int Rate = 44100;
 
-        private AudioSource effects;
-        private AudioSource music;
+        private AudioClip   boom;
         private AudioClip   button;
         private AudioClip   click;
+        private AudioClip   coin;
         private AudioClip   cushion;
+        private AudioSource effects;
         private AudioClip   fallback;    // Generated loop, used only when there are no music files.
-        private AudioClip   pocket;
-        private AudioClip   strike;
-        private AudioClip[] tracks;
         private AudioClip   foul;
+        private AudioClip   launch;
         private AudioClip   matchWin;
+        private AudioSource music;
+        private AudioClip   pocket;
         private AudioClip   rackWin;
         private AudioClip   scratch;
+        private AudioClip   strike;
+        private AudioClip[] tracks;
+
+        private float       duckUntil;    // Music stays quiet while a fanfare plays.
         private int         choice  = -1; // 0 = random, otherwise track number.
         private int         current = -1;
 
@@ -29,23 +34,42 @@ namespace Billiards
         public void ApplyVolumes()
         {
             AudioListener.volume = GameSettings.Get(Setting.MasterVolume);
-            music.volume         = GameSettings.IsOn(Setting.Music) ? GameSettings.Get(Setting.MusicVolume) : 0f;
+            music.volume         = MusicLevel;
 
             ApplyTrack();
 
         }   // ApplyVolumes()
 
 
-        public void Button ()            => Play(button,  0.6f);
-        public void Click  (float speed) => Play(click,   Mathf.Clamp01(speed / 30f));
-        public void Cushion(float speed) => Play(cushion, Mathf.Clamp01(speed / 30f));
-        public void Pocket ()            => Play(pocket,  1.0f);
-        public void Strike (float power) => Play(strike,  0.3f + 0.7f * power);
+        public void Boom   ()             => Play(boom,    0.8f);
+        public void Button ()             => Play(button,  0.6f);
+        public void Click  (float speed)  => Play(click,   Mathf.Clamp01(speed / 30f));
+        public void Coin   (float volume) => Play(coin,    volume);
+        public void Cushion(float speed)  => Play(cushion, Mathf.Clamp01(speed / 30f));
+        public void Foul   ()             => Play(foul,    0.9f);
+        public void Launch ()             => Play(launch,  0.5f);
+        public void Pocket ()             => Play(pocket,  1.0f);
+        public void Strike (float power)  => Play(strike,  0.3f + 0.7f * power);
+        public void Scratch()             => Play(scratch, 1.0f);
 
-        public void Foul    ()           => Play(foul,     0.9f);
-        public void MatchWin()           => Play(matchWin, 1.0f);
-        public void RackWin ()           => Play(rackWin,  0.9f);
-        public void Scratch ()           => Play(scratch,  1.0f);
+
+        public void MatchWin()
+        {
+            duckUntil = Time.unscaledTime + 8f;
+            Play(matchWin, 1.0f);
+
+        }   // MatchWin()
+
+
+        public void RackWin()
+        {
+            duckUntil = Time.unscaledTime + 3f;
+            Play(rackWin, 1.0f);
+
+        }   // RackWin()
+
+
+        private float MusicLevel => GameSettings.IsOn(Setting.Music) ? GameSettings.Get(Setting.MusicVolume) : 0f;
 
 
         public void SetTracks(AudioClip[] clips)
@@ -106,9 +130,11 @@ namespace Billiards
 
             // Two low buzzes for a foul, a rising arpeggio for a rack, a longer fanfare for the match.
             foul     = Jingle("Foul",      0.18f, true,  155.6f, 0f, 116.5f, 116.5f);
-            rackWin  = Jingle("Rack Win",  0.14f, false, 523.3f, 659.3f, 784f, 1046.5f, 1046.5f);
-            matchWin = Jingle("Match Win", 0.17f, false, 523.3f, 523.3f, 523.3f, 659.3f, 784f, 0f,
-                                                         659.3f, 784f, 1046.5f, 1046.5f, 1046.5f);
+            rackWin  = PoolSynth.RackWin();
+            matchWin = PoolSynth.MatchWin();
+            coin     = PoolSynth.Coin();
+            launch   = PoolSynth.Launch();
+            boom     = PoolSynth.Boom();
             scratch  = Slide("Scratch", 0.7f, 900f, 110f);
 
         }   // Awake()
@@ -136,24 +162,6 @@ namespace Billiards
         }   // Jingle()
 
 
-        // A falling whistle.
-        private static AudioClip Slide(string name, float seconds, float from, float to)
-        {
-            var   samples = new float[(int)(Rate * seconds)];
-            float phase   = 0f;
-
-            for (int i = 0; i < samples.Length; i++)
-            {
-                float t    = i / (float)samples.Length;
-                phase     += 2f * Mathf.PI * Mathf.Lerp(from, to, t) / Rate;
-                samples[i] = Mathf.Sin(phase) * (1f - t) * 0.6f;
-            }
-
-            return Clip(name, samples);
-
-        }   // Slide()
-
-
         private static AudioClip Clip(string name, float[] samples)
         {
             AudioClip clip = AudioClip.Create(name, samples.Length, 1, Rate, false);
@@ -164,8 +172,7 @@ namespace Billiards
         }   // Clip()
 
 
-        // A decaying sine with some noise mixed in.
-        // Slow four-chord loop.
+        // Slow four-chord loop.  A decaying sine with some noise mixed in.
         private static AudioClip Music()
         {
             float[][] chords =
@@ -235,6 +242,24 @@ namespace Billiards
         }   // PlayTrack()
 
 
+        // A falling whistle.
+        private static AudioClip Slide(string name, float seconds, float from, float to)
+        {
+            var   samples = new float[(int)(Rate * seconds)];
+            float phase   = 0f;
+
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t    = i / (float)samples.Length;
+                phase     += 2f * Mathf.PI * Mathf.Lerp(from, to, t) / Rate;
+                samples[i] = Mathf.Sin(phase) * (1f - t) * 0.6f;
+            }
+
+            return Clip(name, samples);
+
+        }   // Slide()
+
+
         private static AudioClip Tone(string name, float seconds, float frequency, float decay, float noise)
         {
             var samples = new float[(int)(Rate * seconds)];
@@ -255,6 +280,9 @@ namespace Billiards
 
         private void Update()
         {
+            float target = MusicLevel * ((Time.unscaledTime < duckUntil) ? 0.15f : 1f);
+            music.volume = Mathf.MoveTowards(music.volume, target, Time.unscaledDeltaTime * 2f);
+
             // Whenever a track ends, chosen or random, move on to another random one.
             if (tracks != null && tracks.Length > 0 && Application.isFocused && !music.isPlaying)
             {

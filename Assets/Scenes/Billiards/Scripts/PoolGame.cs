@@ -22,13 +22,14 @@ namespace Billiards
         private const float FieldOfView      = 50f;
         private const float FitMargin        = 0.76f;    // Fraction of the screen the table may fill.
         private const float PlaceSensitivity = 0.25f;
-        private const int   RingSegments     = 32;
+        private const float GlowSize         = 1.4f;     // Width of the halo quad.
         private const float TablePitch       = 45f;
 
+        private readonly Renderer[]     glows   = new Renderer[16];
         private readonly Vector2[]      lastPos = new Vector2[16];
-        private readonly LineRenderer[] rings   = new LineRenderer[16];
         private readonly Transform[]    views   = new Transform[16];
 
+        private Material     glowMaterial;
         private int          aimBall = -1;
         private float        aimAngle;
         private Material     baseMaterial;
@@ -72,8 +73,8 @@ namespace Billiards
         // Menus turn input and the simulation off.
         public void SetPlaying(bool value)
         {
-            playing  = value;
             charging = false;
+            playing  = value;
             power    = 0f;
 
             if (!value)
@@ -125,7 +126,7 @@ namespace Billiards
             BuildTable();
             BuildBalls();
             BuildAimAids();
-            BuildRings();
+            BuildGlows();
             BuildHud();
             ApplySettings();
 
@@ -183,8 +184,8 @@ namespace Billiards
 
         private void BuildAimAids()
         {
-            guide       = NewGuide("Aim Guide",    Color.white);
-            targetGuide = NewGuide("Target Guide", new Color(1f, 0.85f, 0.2f));
+            guide       = NewGuide("Aim  Guide",    Color.white);
+            targetGuide = NewGuide("Target  Guide", new Color(1f, 0.85f, 0.2f));
 
             cue = new GameObject("Cue").transform;
             cue.SetParent(transform);
@@ -263,33 +264,26 @@ namespace Billiards
         }   // BuildHud()
 
 
-        // One ring per object ball, shown under the current player's remaining targets.
-        private void BuildRings()
+        // One halo per object ball, shown around the current player's remaining targets.
+        private void BuildGlows()
         {
-            float radius = PoolPhysics.Radius * 1.45f;
+            glowMaterial = new Material(Resources.Load<Shader>("BallGlow"));
 
-            for (int i = 1; i < rings.Length; i++)
+            for (int i = 1; i < glows.Length; i++)
             {
-                rings[i]                 = NewGuide($"Ring {i}", Color.white);
-                rings[i].useWorldSpace   = false;
-                rings[i].loop            = true;
-                rings[i].positionCount   = RingSegments;
-                rings[i].widthMultiplier = 0.08f;
-
-                for (int s = 0; s < RingSegments; s++)
-                {
-                    float angle = s * 2f * Mathf.PI / RingSegments;
-                    rings[i].SetPosition(s, new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius));
-                }
+                Transform glow = Shape(PrimitiveType.Quad, $"Glow {i}", Vector3.zero, Vector3.one * GlowSize, glowMaterial);
+                glows[i]       = glow.GetComponent<Renderer>();
+                glows[i].shadowCastingMode = ShadowCastingMode.Off;
+                glows[i].enabled           = false;
             }
 
-        }   // BuildRings()
+        }   // BuildGlows()
 
 
         private void BuildTable()
       {
             const float length = PoolPhysics.HalfLength;
-            const float   width  = PoolPhysics.HalfWidth;
+            const float width  = PoolPhysics.HalfWidth;
 
             Material hole = NewMaterial(Color.black, 0f);
             Material felt = NewMaterial(new Color(0.04f, 0.38f, 0.22f), 0.05f);
@@ -710,7 +704,7 @@ namespace Billiards
             {
                 SyncBalls();
                 UpdateAimAids(false);
-                UpdateRings();
+                UpdateGlows();
 
                 hud.Refresh(Rules, Table, aimBall, shotRunning, power);
 
@@ -758,7 +752,7 @@ namespace Billiards
 
             SyncBalls();
             UpdateAimAids(aiming);
-            UpdateRings();
+            UpdateGlows();
 
             hud.Refresh(Rules, Table, aimBall, shotRunning, power);
 
@@ -801,29 +795,30 @@ namespace Billiards
         }   // UpdateAimAids()
 
 
-        private void UpdateRings()
+        private void UpdateGlows()
         {
             int  player  = Rules.Current;
             int  group   = Rules.Group(player);
             bool onEight = (group != 0) && (Rules.Remaining(Table, player) == 0);
 
-            for (int i = 1; i < rings.Length; i++)
+            glowMaterial.SetColor("_Color", PoolHud.PlayerColors[player]);
+
+            for (int i = 1; i < glows.Length; i++)
             {
                 Ball ball   = Table.Balls[i];
                 bool target = (onEight)
                             ? i == 8
                             : group != 0 && PoolRules.GroupOf(i) == group;
 
-                rings[i].enabled = target && !ball.Potted && (Rules.Winner < 0) && GameSettings.IsOn(Setting.TargetRings);
+                glows[i].enabled = target && !ball.Potted && (Rules.Winner < 0) && GameSettings.IsOn(Setting.TargetRings);
 
-                if (rings[i].enabled)
+                if (glows[i].enabled)
                 {
-                    rings[i].transform.position = ToWorld(ball.Position, 0.02f);
-                    rings[i].sharedMaterial.SetColor("_BaseColor", PoolHud.PlayerColors[player]);
+                    glows[i].transform.position = ToWorld(ball.Position);
                 }
             }
 
-        }   // UpdateRings()
+        }   // UpdateGlows()
 
 
     }   // class PoolGame

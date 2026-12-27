@@ -126,8 +126,8 @@ namespace Billiards
         {
             Ball b     = Balls[number];
             b.Position = pos;
-            b.Velocity = Vector2.zero;
             b.Potted   = false;
+            b.Velocity = Vector2.zero;
 
         }   // Place()
 
