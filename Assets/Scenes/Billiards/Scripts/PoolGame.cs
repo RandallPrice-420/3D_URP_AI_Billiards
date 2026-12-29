@@ -730,7 +730,7 @@ namespace Billiards
                 Restart();
             }
 
-            if (Input.GetKeyDown(KeyCode.Tab))
+            if (Input.GetKeyDown(KeyCode.Tab) || Input.GetMouseButtonDown(1))
             {
                 topView = !topView;
             }
