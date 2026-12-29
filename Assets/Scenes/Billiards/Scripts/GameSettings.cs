@@ -28,6 +28,7 @@ namespace Billiards
         RackCoinsMin,
         RacksToWin,
         RailBounce,
+        RoomStyle,    // 0 = the scene's own room, otherwise 1-based list position.
         TableStyle,   // 0 = default, otherwise 1-based list position.
         TargetLine,
         TargetRings,

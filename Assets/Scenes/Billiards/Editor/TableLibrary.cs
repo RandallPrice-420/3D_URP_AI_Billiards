@@ -11,6 +11,7 @@ namespace Billiards
     public static class TableLibrary
     {
         private const string FeltFolder = "Assets/Scenes/Billiards/Materials/FeltColors";
+        private const string RoomFolder = "Assets/Scenes/Billiards/Prefabs/Rooms";
         private const string TopFolder  = "Assets/Scenes/Billiards/Textures and Sprites/TableTops";
 
         // Pixels in each source image: width, height, frame edge (L, T, R, B), cushion line (L, T, R, B).
@@ -52,6 +53,7 @@ namespace Billiards
             }
 
             look.feltColors = Load<Material>("t:Material", FeltFolder).ToArray();
+            look.rooms      = Load<GameObject>("t:Prefab", RoomFolder).ToArray();
 
             look.skins = Load<Texture2D>("t:Texture2D", TopFolder)
                         .Where(image => Measurements.ContainsKey(image.name))
@@ -61,7 +63,7 @@ namespace Billiards
             EditorUtility.SetDirty(look);
             EditorSceneManager.MarkSceneDirty(game.gameObject.scene);
             EditorSceneManager.SaveScene(game.gameObject.scene);
-            Debug.Log($"Table options: {look.feltColors.Length} felt colors, {look.skins.Length} table styles.");
+            Debug.Log($"Table options: {look.feltColors.Length} felt colors, {look.skins.Length} table styles, {look.rooms.Length} rooms.");
 
         }   // Refresh()
 

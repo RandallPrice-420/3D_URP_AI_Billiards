@@ -98,6 +98,8 @@ namespace Billiards
         public int       award;
         public float     rowY;
         public int       shower = 40;
+        public float     minimumSeconds = 3f;
+        public bool      alreadyShown;    // Show the result at rest, with no falling coins or sound.
 
         private sealed class Coin
         {
@@ -110,7 +112,11 @@ namespace Billiards
         private readonly List<Coin> falling = new();
         private readonly List<Coin> row     = new();
 
-        private const float Lifetime = 10f;    // The coins stop after this long.
+        // The coins stop once every award coin has been shown, but never sooner than the minimum.
+        private float Lifetime => Mathf.Max(minimumSeconds, 0.6f + award / PerSecond);
+
+        // Quick enough that even 100 coins take about two seconds.
+        private float PerSecond => Mathf.Max(6f, award / 2f);
 
         private int   counted = -1;
         private float nextChink;
@@ -132,6 +138,13 @@ namespace Billiards
 
         private void Start()
         {
+            if (alreadyShown)
+            {
+                ShowAward();
+
+                return;
+            }
+
             for (int i = 0; i < shower; i++)
             {
                 Coin coin                  = NewCoin(transform, Random.Range(34f, 70f));
@@ -141,6 +154,30 @@ namespace Billiards
             }
 
         }   // Start()
+
+
+        // The finished state: the total, and the lined-up coins standing still.
+        private void ShowAward()
+        {
+            counter.text = $"+{award}  COINS";
+
+            for (int i = 0; rowParent != null && i < award; i++)
+            {
+                AddRowCoin();
+            }
+
+            Finish();
+
+        }   // ShowAward()
+
+
+        private void AddRowCoin()
+        {
+            Coin coin                  = NewCoin(rowParent, 46f);
+            coin.Body.anchoredPosition = new Vector2((row.Count - (award - 1) * 0.5f) * 54f, rowY);
+            row.Add(coin);
+
+        }   // AddRowCoin()
 
 
         private void Update()
@@ -207,9 +244,7 @@ namespace Billiards
 
         private void CountUp()
         {
-            // Quick enough that even 100 coins take about two seconds.
-            float perSecond = Mathf.Max(6f, award / 2f);
-            int   value     = Mathf.Min(award, Mathf.FloorToInt(Mathf.Max(0f, time - 0.5f) * perSecond));
+            int   value     = Mathf.Min(award, Mathf.FloorToInt(Mathf.Max(0f, time - 0.5f) * PerSecond));
 
             if (value != counted)
             {
@@ -219,9 +254,7 @@ namespace Billiards
 
                     if (rowParent != null && row.Count < value)
                     {
-                        Coin coin                  = NewCoin(rowParent, 46f);
-                        coin.Body.anchoredPosition = new Vector2((row.Count - (award - 1) * 0.5f) * 54f, rowY);
-                        row.Add(coin);
+                        AddRowCoin();
                     }
                 }
 

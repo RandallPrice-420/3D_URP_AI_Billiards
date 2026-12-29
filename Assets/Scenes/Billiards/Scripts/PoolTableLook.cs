@@ -22,6 +22,12 @@ namespace Billiards
     {
         public Material[]    feltColors = new Material[0];
         public TableSkin[]   skins      = new TableSkin[0];
+        public GameObject[]  rooms      = new GameObject[0];
+
+        private Color        defaultAmbient;
+        private GameObject   defaultRoom;
+        private GameObject   shownRoom;
+        private int          roomChoice;
 
         private const float  RailWidth  = 1.4f;
         private const float  SkinHeight = 0.405f;    // Just above the rails, below the pocket tops.
@@ -37,6 +43,8 @@ namespace Billiards
         // 0 keeps the original look, otherwise the values are 1-based list positions.
         public void Apply()
         {
+            ApplyRoom();
+
             int colour = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(Setting.FeltColor)),  0, feltColors.Length);
             int style  = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(Setting.TableStyle)), 0, skins.Length);
 
@@ -54,6 +62,41 @@ namespace Billiards
             }
 
         }   // Apply()
+
+
+        // Swaps the scene's own room for a pool hall prefab, only when the choice changes.
+        private void ApplyRoom()
+        {
+            int choice = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(Setting.RoomStyle)), 0, rooms.Length);
+
+            if (choice == roomChoice)
+            {
+                return;
+            }
+
+            roomChoice = choice;
+
+            if (shownRoom != null)
+            {
+                Destroy(shownRoom);
+                shownRoom = null;
+            }
+
+            if (defaultRoom != null)
+            {
+                defaultRoom.SetActive(choice == 0);
+            }
+
+            if (choice == 0)
+            {
+                RenderSettings.ambientLight = defaultAmbient;
+            }
+            else
+            {
+                shownRoom = Instantiate(rooms[choice - 1]);
+            }
+
+        }   // ApplyRoom()
 
 
         // A 3 x 3 grid with the middle cell left open for the playing surface.
@@ -165,6 +208,11 @@ namespace Billiards
 
         private void Start()
         {
+            // "Default" is whatever room the scene holds: a placed pool hall prefab, or "Room".
+            RoomAmbient placed = FindObjectOfType<RoomAmbient>();
+            defaultRoom        = (placed != null) ? placed.gameObject : GameObject.Find("Room");
+            defaultAmbient     = RenderSettings.ambientLight;
+
             felt        = transform.Find("Felt").GetComponent<Renderer>();
             defaultFelt = felt.sharedMaterial;
 

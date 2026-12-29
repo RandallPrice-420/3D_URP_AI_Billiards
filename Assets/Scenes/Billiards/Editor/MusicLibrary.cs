@@ -1,4 +1,4 @@
-using System.Linq;
+ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -21,8 +21,8 @@ namespace Billiards
                 return;
             }
 
-            var importer = (AudioImporter)assetImporter;
-            var settings = importer.defaultSampleSettings;
+            AudioImporter               importer = (AudioImporter)assetImporter;
+            AudioImporterSampleSettings settings = importer.defaultSampleSettings;
 
             settings.loadType              = AudioClipLoadType.Streaming;
             importer.defaultSampleSettings = settings;

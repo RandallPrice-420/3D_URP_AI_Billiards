@@ -124,7 +124,7 @@ namespace Billiards
             status.text = StatusText(rules, table, aimBall, shotRunning);
             potted.text = PottedText(table);
             footer.text = $"Power:  {Mathf.RoundToInt(power * 100f)}%     "
-                        +  "Mouse:  aim | Hold left button and pull down:  power | Tab:  view | R:  restart | Esc:  menu | F1:  settings";
+                        +  "Mouse:   aim  |  Hold  left  button  and  pull  down:   power  |  Tab:   view  |  R:   restart  |  Esc:   menu  |  F1:   settings";
 
         }   // Refresh()
 

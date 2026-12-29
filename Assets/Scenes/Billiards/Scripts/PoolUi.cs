@@ -24,6 +24,13 @@ namespace Billiards
 
         private static readonly string[] Tabs = { "AUDIO", "DISPLAY", "PHYSICS", "GAME", "TABLE" };
 
+        // In the order of the PoolHall prefabs.
+        private static readonly string[] RoomNames =
+        {
+            "Saloon  Bar", "Modern  Dark", "Green  Panelled", "Club  Study", "Sports  Den", "Vintage  Lounge",
+            "Persian  Palace", "Hotel  Lounge", "Cozy  Pub", "Grand  Library", "Collectors  Room", "Neon  Arcade"
+        };
+
         private const float     ResultDelay   = 1.5f;
         private const float     SplashSeconds = 120.0f;         // 3.5f;
 
@@ -37,6 +44,7 @@ namespace Billiards
         private int             matchAward;
         private Page            page;
         private int             rackAward;
+        private bool            coinsShown;    // The falling coins only play once per win.
         private bool            rackScored;
         private RectTransform   rows;
         private float           rowStep       = 75f;
@@ -52,16 +60,19 @@ namespace Billiards
         // Shower of coins over the screen, plus a counter for the coins just won.
         private void AddCoins(Transform window, float counterY, float rowY, bool showRow, int award, int shower)
         {
-            Text counter  = UiKit.Label(theme, window, "", 46, new Vector2(0f, counterY), new Vector2(600f, 56f));
-            counter.color = UiKit.Gold;
+            Text counter          = UiKit.Label(theme, window, "", 46, new Vector2(0f, counterY), new Vector2(600f, 56f));
+            counter.color         = UiKit.Gold;
 
-            UiCoins effect   = screen.AddComponent<UiCoins>();
-            effect.sound     = game.Audio;
-            effect.counter   = counter;
-            effect.rowParent = showRow ? window : null;
-            effect.rowY      = rowY;
-            effect.award     = award;
-            effect.shower    = shower;
+            UiCoins effect        = screen.AddComponent<UiCoins>();
+            effect.award          = award;
+            effect.counter        = counter;
+            effect.rowParent      = showRow ? window : null;
+            effect.rowY           = rowY;
+            effect.shower         = shower;
+            effect.minimumSeconds = showRow ? 3f : 5f;    // Only the rack screen lines coins up.
+            effect.sound          = game.Audio;
+            effect.alreadyShown   = coinsShown;
+            coinsShown            = true;
 
         }   // AddCoins()
 
@@ -69,8 +80,8 @@ namespace Billiards
         private void ApplySettings()
         {
             GameSettings.ApplyDisplay();
-            game.Audio.ApplyVolumes();
-            game.ApplySettings();
+            game.Audio  .ApplyVolumes();
+            game        .ApplySettings();
 
             PoolTableLook look = GetComponent<PoolTableLook>();
 
@@ -84,7 +95,7 @@ namespace Billiards
 
         private void Banner(string text, Color colour)
         {
-            Text label  = UiKit.Label(theme, canvas, text, 140, Vector2.zero, new Vector2(1200f, 200f));
+            Text label   = UiKit.Label(theme, canvas, text, 140, Vector2.zero, new Vector2(1200f, 200f));
             label.color = colour;
 
             label.gameObject.AddComponent<Outline>().effectDistance = new Vector2(4f, -4f);
@@ -108,7 +119,7 @@ namespace Billiards
         {
             Transform window = Window(NewScreen(true), new Vector2(760f, 400f));
 
-            UiKit.Title(theme, window, "ARE  YOU  SURE?", new Vector2(0f, 100f), 620f);
+            UiKit.Title(theme, window, "ARE  YOU  SURE?",      new Vector2(0f, 100f), 620f);
             UiKit.Label(theme, window, "Quit  the  game?", 38, new Vector2(0f, 0f), new Vector2(600f, 60f));
 
             Button(window, "QUIT",   new Vector2(-170f, -110f), new Vector2(300f, 85f), Quit);
@@ -127,7 +138,7 @@ namespace Billiards
             sky.transform.SetParent(root, false);
             sky.AddComponent<UiFireworks>().sound = game.Audio;
 
-            UiKit.Title(theme, root, $"PLAYER {winner + 1} WINS!", new Vector2(0f, 340f), 1000f);
+            UiKit.Title(theme, root, $"Player  {winner + 1}  Wins  Match  !", new Vector2(0f, 340f), 1000f);
 
             Transform window = Window(root, new Vector2(900f, 580f));
 
@@ -184,7 +195,7 @@ namespace Billiards
             Transform window = Window(NewScreen(false), new Vector2(1000f, 700f));
             int       winner = game.Rules.Winner;
 
-            UiKit.Title(theme, window, $"PLAYER  {winner + 1}  WINS  THE  RACK", new Vector2(0f, 260f), 900f);
+            UiKit.Title(theme, window, $"Player  {winner + 1}  Wins  Rack  !", new Vector2(0f, 260f), 900f);
             UiKit.Label(theme, window, $"Player  {2 - winner}  loses  this  one", 36, new Vector2(0f, 170f), new Vector2(800f, 50f));
             UiKit.Label(theme, window, game.Rules.Message, 28, new Vector2(0f, 120f), new Vector2(800f, 50f));
             UiKit.Label(theme, window, $"{score[0]}  -  {score[1]}", 72, new Vector2(0f, 45f), new Vector2(600f, 90f)).color = UiKit.Gold;
@@ -332,7 +343,7 @@ namespace Billiards
 
             preview.transform.SetParent(rows, false);
             preview.raycastTarget = false;
-            UiKit.Place(preview.rectTransform, UiKit.Center, new Vector2(0f, -120f), new Vector2(520f, 290f));
+            UiKit.Place(preview.rectTransform, UiKit.Center, new Vector2(0f, -155f), new Vector2(450f, 250f));
 
             string FeltName(int index)
             {
@@ -351,6 +362,10 @@ namespace Billiards
 
             StepRow(ref y, "Felt color",  Setting.FeltColor,  0, look.feltColors.Length, FeltName);
             StepRow(ref y, "Table style", Setting.TableStyle, 0, look.skins.Length,      StyleName);
+            StepRow(ref y, "Room",        Setting.RoomStyle,  0, look.rooms.Length,
+                    index => (index == 0) ? "Default"
+                           : (index <= RoomNames.Length) ? RoomNames[index - 1]
+                           : look.rooms[index - 1].name);
 
         }   // BuildTableRows()
 
@@ -725,6 +740,7 @@ namespace Billiards
             rackAward      = CoinAward(Setting.RackCoins,  Setting.RackCoinsMin,  Setting.RackCoinsMax);
             matchAward     = matchWon ? CoinAward(Setting.MatchCoins, Setting.MatchCoinsMin, Setting.MatchCoinsMax) : 0;
             coins[winner] += rackAward + matchAward;
+            coinsShown     = false;
 
             if (matchWon)
             {

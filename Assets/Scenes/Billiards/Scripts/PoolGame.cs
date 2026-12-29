@@ -23,7 +23,14 @@ namespace Billiards
         private const float FitMargin        = 0.76f;    // Fraction of the screen the table may fill.
         private const float PlaceSensitivity = 0.25f;
         private const float GlowSize         = 1.4f;     // Width of the halo quad.
+        private const float GlowAtFullPull   = 0.07f;    // Glow left with the cue fully drawn back.
+        private const float GlowFadeOut      = 0.3f;     // Seconds to disappear after release.
+
+        private float glowFade = 1f;
         private const float TablePitch       = 45f;
+        private const int   ChainLength      = 3;        // Further balls the target line carries on to.
+
+        private readonly LineRenderer[] chainGuides = new LineRenderer[ChainLength];
 
         private readonly Renderer[]     glows   = new Renderer[16];
         private readonly Vector2[]      lastPos = new Vector2[16];
@@ -187,6 +194,13 @@ namespace Billiards
             guide       = NewGuide("Aim  Guide",    Color.white);
             targetGuide = NewGuide("Target  Guide", new Color(1f, 0.85f, 0.2f));
 
+            for (int i = 0; i < ChainLength; i++)
+            {
+                chainGuides[i]                = NewGuide($"Chain  Guide  {i + 1}", Color.white);
+                chainGuides[i].sharedMaterial = targetGuide.sharedMaterial;    // Follows the target line's colour.
+                chainGuides[i].enabled        = false;
+            }
+
             cue = new GameObject("Cue").transform;
             cue.SetParent(transform);
 
@@ -285,7 +299,7 @@ namespace Billiards
             const float length = PoolPhysics.HalfLength;
             const float width  = PoolPhysics.HalfWidth;
 
-            Material hole = NewMaterial(Color.black, 0f);
+            Material hole = NewMaterial(Color.clear, 0f);
             Material felt = NewMaterial(new Color(0.04f, 0.38f, 0.22f), 0.05f);
             Material wood = NewMaterial(new Color(0.28f, 0.13f, 0.06f), 0.4f);
 
@@ -590,7 +604,7 @@ namespace Billiards
 
 
         // Draws a ball's path, rebounding off cushions. Returns the ball it strikes, or -1.
-        private int Trace(LineRenderer line, Vector2 point, Vector2 dir, int self, out Vector2 end)
+        private int Trace(LineRenderer line, Vector2 point, Vector2 dir, int skip, out Vector2 end)
         {
             const float x = PoolPhysics.HalfLength - PoolPhysics.Radius;
             const float y = PoolPhysics.HalfWidth  - PoolPhysics.Radius;
@@ -604,8 +618,8 @@ namespace Billiards
 
             for (int bounce = 0; bounce <= bounces; bounce++)
             {
-                // The cue ball (0) is ignored for the struck ball, as it will have moved.
-                float length = Travel(point, dir, self, 0, out hit);
+                // Balls in the skip mask are ignored, as they will have moved.
+                float length = Travel(point, dir, skip, out hit);
                 bool  potted = false;
 
                 for (int i = 0; i < PoolPhysics.Pockets.Length; i++)
@@ -658,7 +672,7 @@ namespace Billiards
 
 
         // Distance a ball centre can travel before touching a cushion or another ball (hit = -1 for none).
-        private float Travel(Vector2 origin, Vector2 dir, int self, int ignore, out int hit)
+        private float Travel(Vector2 origin, Vector2 dir, int skip, out int hit)
         {
             float length = 40f;
             hit          = -1;
@@ -677,7 +691,7 @@ namespace Billiards
             {
                 Ball ball = Table.Balls[i];
 
-                if (ball.Potted || i == self || i == ignore)
+                if (ball.Potted || (skip & (1 << i)) != 0)
                 {
                     continue;
                 }
@@ -765,6 +779,11 @@ namespace Billiards
             guide.enabled       = aiming && GameSettings.IsOn(Setting.AimLine);
             targetGuide.enabled = false;
 
+            foreach (LineRenderer line in chainGuides)
+            {
+                line.enabled = false;
+            }
+
             cue.gameObject.SetActive(aiming);
 
             if (!aiming)
@@ -774,17 +793,31 @@ namespace Billiards
 
             Vector2 origin = Table.Balls[0].Position;
             Vector2 dir    = AimDirection;
-            int     hit    = Trace(guide, origin, dir, 0, out Vector2 contact);
+            int     moved  = 1;    // One bit per ball already set in motion, starting with the cue ball.
+            int     hit    = Trace(guide, origin, dir, moved, out Vector2 contact);
 
             if (hit >= 0)
             {
                 aimBall = hit;
+            }
 
-                // The struck ball leaves along the line joining the two centres at contact.
-                Vector2 start = Table.Balls[hit].Position;
+            // Follow the chain: the target ball, then each ball it goes on to strike.
+            for (int link = 0; hit >= 0 && link <= ChainLength && GameSettings.IsOn(Setting.TargetLine); link++)
+            {
+                // A struck ball leaves along the line joining the two centres at contact.
+                Vector2      start = Table.Balls[hit].Position;
+                LineRenderer line  = (link == 0) ? targetGuide : chainGuides[link - 1];
 
-                targetGuide.enabled = GameSettings.IsOn(Setting.TargetLine);
-                Trace(targetGuide, start, (start - contact).normalized, hit, out _);
+                moved       |= 1 << hit;
+                line.enabled = true;
+
+                if (link > 0)
+                {
+                    // Each link is thinner, so the order of the hits is easy to read.
+                    line.widthMultiplier = targetGuide.widthMultiplier * (1f - 0.2f * link);
+                }
+
+                hit = Trace(line, start, (start - contact).normalized, moved, out contact);
             }
 
             Vector3 forward = ToWorld(dir, 0f);
@@ -801,7 +834,23 @@ namespace Billiards
             int  group   = Rules.Group(player);
             bool onEight = (group != 0) && (Rules.Remaining(Table, player) == 0);
 
-            glowMaterial.SetColor("_Color", PoolHud.PlayerColors[player]);
+            // Fades with the pull on the cue, goes out after release, and returns when the balls stop.
+            if (shotRunning)
+            {
+                glowFade = Mathf.MoveTowards(glowFade, 0f, Time.deltaTime / GlowFadeOut);
+            }
+            else if (charging)
+            {
+                glowFade = Mathf.Lerp(1f, GlowAtFullPull, power);
+            }
+            else
+            {
+                glowFade = Mathf.MoveTowards(glowFade, 1f, Time.deltaTime * 3f);
+            }
+
+            Color colour = PoolHud.PlayerColors[player];
+            colour.a     = glowFade;
+            glowMaterial.SetColor("_Color", colour);
 
             for (int i = 1; i < glows.Length; i++)
             {

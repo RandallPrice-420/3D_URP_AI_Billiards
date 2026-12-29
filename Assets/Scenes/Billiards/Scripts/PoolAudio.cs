@@ -25,9 +25,9 @@ namespace Billiards
         private AudioClip   strike;
         private AudioClip[] tracks;
 
-        private float       duckUntil;    // Music stays quiet while a fanfare plays.
         private int         choice  = -1; // 0 = random, otherwise track number.
         private int         current = -1;
+        private float       duckUntil;    // Music stays quiet while a fanfare plays.
 
 
 
@@ -67,9 +67,6 @@ namespace Billiards
             Play(rackWin, 1.0f);
 
         }   // RackWin()
-
-
-        private float MusicLevel => GameSettings.IsOn(Setting.Music) ? GameSettings.Get(Setting.MusicVolume) : 0f;
 
 
         public void SetTracks(AudioClip[] clips)
@@ -204,6 +201,9 @@ namespace Billiards
             return Clip("Music", samples);
 
         }   // Music()
+
+
+        private float MusicLevel => GameSettings.IsOn(Setting.Music) ? GameSettings.Get(Setting.MusicVolume) : 0f;
 
 
         private void Play(AudioClip clip, float volume)

@@ -67,7 +67,7 @@ Shader "Billiards/Ball Glow"
                 float alpha = smoothstep(_Inner - 0.08, _Inner + 0.02, r) * fade * fade;
                 float pulse = 0.8 + 0.2 * sin(_Time.y * 5);
 
-                return fixed4(_Color.rgb * 1.8, alpha * pulse);
+                return fixed4(_Color.rgb * 1.8, alpha * pulse * _Color.a);
             }
             ENDCG
         }
