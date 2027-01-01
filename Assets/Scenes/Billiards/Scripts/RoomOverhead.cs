@@ -1,7 +1,7 @@
 using UnityEngine;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Hides hanging lamps and ceiling details while the camera is above them, so they never block the table.
     public sealed class RoomOverhead : MonoBehaviour
@@ -38,4 +38,4 @@ namespace Billiards
 
     }   // class RoomOverhead
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Scripts

@@ -3,13 +3,13 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Small UI animations. All use unscaled time and are added from code.
 
     // Buttons grow and sway on hover, and squash when pressed.
     public sealed class ButtonFx : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
-                                   IPointerDownHandler, IPointerUpHandler
+                                                  IPointerDownHandler,  IPointerUpHandler
     {
         private bool  hover;
         private bool  pressed;
@@ -52,7 +52,7 @@ namespace Billiards
     // Breathing glow around the panel of the player whose turn it is.
     public sealed class PanelPulse : MonoBehaviour
     {
-        public Color colour = Color.white;
+        public Color color = Color.white;
 
 
 
@@ -81,10 +81,10 @@ namespace Billiards
 
         private void Update()
         {
-            float wave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f);
+            float wave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4.0f);
 
-            outline  .effectColor = new Color(colour.r, colour.g, colour.b, 0.25f + 0.65f * wave);
-            transform.localScale  = Vector3.one * (1f + 0.035f * wave);
+            outline  .effectColor = new Color(color.r, color.g, color.b, 0.25f + 0.65f * wave);
+            transform.localScale  = Vector3.one * (1.0f + 0.035f * wave);
 
         }   // Update()
 
@@ -97,11 +97,12 @@ namespace Billiards
     public sealed class UiTransition : MonoBehaviour
     {
         private CanvasGroup group;
+        private float       duration;
+        private bool        leaving;
         private float       from;
         private float       to;
-        private float       duration;
         private float       time;
-        private bool        leaving;
+
 
 
         public static void Play(GameObject target, float from, float to, float duration, bool leaving = false)
@@ -120,16 +121,29 @@ namespace Billiards
             transition.from                 = from;
             transition.group.blocksRaycasts = !leaving;
             transition.leaving              = leaving;
-            transition.time                 = 0f;
+            transition.time                 = 0.0f;
             transition.to                   = to;
             transition.Apply(0f);
 
         }   // Play()
 
 
+
+        private void Apply(float t)
+        {
+            // Arrivals overshoot slightly and settle.
+            float back  = 1.0f + 2.7f * Mathf.Pow(t - 1.0f, 3.0f) + 1.7f * Mathf.Pow(t - 1.0f, 2.0f);
+            float eased = (leaving) ? t * t : back;
+
+            transform.localScale = Vector3.one * Mathf.LerpUnclamped(from, to, eased);
+            group.alpha          = (leaving) ? 1.0f - t : Mathf.Clamp01(t * 1.6f);
+
+        }   // Apply()
+
+
         private void Update()
         {
-            time += Time.unscaledDeltaTime;
+            time   += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(time / duration);
 
             Apply(t);
@@ -140,18 +154,6 @@ namespace Billiards
             }
 
         }   // Update()
-
-
-        private void Apply(float t)
-        {
-            // Arrivals overshoot slightly and settle.
-            float back  = 1f + 2.7f * Mathf.Pow(t - 1f, 3f) + 1.7f * Mathf.Pow(t - 1f, 2f);
-            float eased = (leaving) ? t * t : back;
-
-            transform.localScale = Vector3.one * Mathf.LerpUnclamped(from, to, eased);
-            group.alpha          = (leaving) ? 1f - t : Mathf.Clamp01(t * 1.6f);
-
-        }   // Apply()
 
 
     }   // class UiTransition
@@ -176,7 +178,7 @@ namespace Billiards
 
             float pop = Mathf.Clamp01(time / 0.25f);
 
-            transform.localScale = Vector3.one * Mathf.Lerp(2.2f, 1f, pop * pop);
+            transform.localScale = Vector3.one * Mathf.Lerp(2.2f, 1.0f, pop * pop);
             group.alpha          = Mathf.Min(pop, Mathf.Clamp01((Life - time) / 0.4f));
 
             if (time >= Life)
@@ -189,4 +191,4 @@ namespace Billiards
 
     }   // class UiBanner
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Scripts

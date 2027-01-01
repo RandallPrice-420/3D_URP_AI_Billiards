@@ -3,30 +3,29 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Editor
 {
     // LED strips on the felt at the foot of the rails, and bloom to make them glow.
     // Run from Tools > Billiards > Add Rail Glow. Running it again rebuilds the glow.
     public static class RailGlow
     {
-        private const string Folder = "Assets/Scenes/Billiards/Room";
-
-        private static readonly Color Colour = new(0.05f, 0.6f, 1f);
-
-        private const float Brightness = 3f;    // Above 1 so that only the strips bloom.
+        private const           string Folder     = "Assets/Scenes/Billiards/Room";
+        private const           float  Brightness = 3f;    // Above 1 so that only the strips bloom.
+        private static readonly Color  Colour     = new(0.05f, 0.6f, 1f);
 
 
 
         [MenuItem("Tools/Billiards/Add Rail Glow")]
         public static void Add()
         {
-            var scene = EditorSceneManager.GetActiveScene();
+            Scene scene = EditorSceneManager.GetActiveScene();
 
             if (EditorApplication.isPlaying || !AssetDatabase.IsValidFolder(Folder))
             {
-                Debug.LogWarning("Rail glow not added: stop Play mode and build the room first.");
+                Debug.LogWarning("Rail glow not added:  stop Play mode and build the room first.");
 
                 return;
             }
@@ -59,12 +58,36 @@ namespace Billiards
 
             AddBloom(root);
 
-            AssetDatabase.SaveAssets();
+            AssetDatabase     .SaveAssets();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+
             Debug.Log("Rail glow added.");
 
         }   // Add()
+
+
+        private static void AddBloom(Transform root)
+        {
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, $"{Folder}/Rail Glow Bloom.asset");
+
+            Bloom bloom           = profile.Add<Bloom>(true);
+            bloom.threshold.value = 1.1f;
+            bloom.intensity.value = 1.2f;
+            bloom.scatter  .value = 0.65f;
+            AssetDatabase.AddObjectToAsset(bloom, profile);
+
+            Volume volume         = new GameObject("Bloom Volume").AddComponent<Volume>();
+            volume.isGlobal       = true;
+            volume.sharedProfile  = profile;
+            volume.transform.SetParent(root);
+
+            Camera camera = Camera.main;
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            EditorUtility.SetDirty(camera.gameObject);
+
+        }   // AddBloom()
 
 
         private static void Strip(Transform root, Vector3 position, Vector3 scale, Material material)
@@ -75,39 +98,16 @@ namespace Billiards
             Object.DestroyImmediate(strip.GetComponent<Collider>());
 
             strip.transform.SetParent(root);
-            strip.transform.position   = position;
             strip.transform.localScale = scale;
+            strip.transform.position   = position;
 
             MeshRenderer renderer      = strip.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial    = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.sharedMaterial    = material;
 
         }   // Strip()
 
 
-        private static void AddBloom(Transform root)
-        {
-            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            AssetDatabase.CreateAsset(profile, $"{Folder}/Rail Glow Bloom.asset");
-
-            Bloom bloom = profile.Add<Bloom>(true);
-            bloom.threshold.value = 1.1f;
-            bloom.intensity.value = 1.2f;
-            bloom.scatter.value   = 0.65f;
-            AssetDatabase.AddObjectToAsset(bloom, profile);
-
-            var volume           = new GameObject("Bloom Volume").AddComponent<Volume>();
-            volume.isGlobal      = true;
-            volume.sharedProfile = profile;
-            volume.transform.SetParent(root);
-
-            Camera camera = Camera.main;
-            camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
-            EditorUtility.SetDirty(camera.gameObject);
-
-        }   // AddBloom()
-
-
     }   // class RailGlow
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Editor

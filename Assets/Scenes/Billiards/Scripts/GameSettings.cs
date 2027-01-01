@@ -1,7 +1,7 @@
 using UnityEngine;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Scripts
 {
     public enum Setting
     {
@@ -51,7 +51,7 @@ namespace Billiards
         {
             QualitySettings.SetQualityLevel(Mathf.RoundToInt(Get(Setting.Quality)), true);
             QualitySettings.vSyncCount = IsOn(Setting.VSync) ? 1 : 0;
-            Screen.fullScreen = IsOn(Setting.Fullscreen);
+            Screen         .fullScreen = IsOn(Setting.Fullscreen);
 
         }   // ApplyDisplay()
 
@@ -91,32 +91,32 @@ namespace Billiards
 
         private static float Default(Setting setting) => setting switch
         {
-            Setting.AimBounces => 2f,
-            Setting.AimLine => 1f,
-            Setting.AimSensitivity => 2f,
-            Setting.BallBounce => 0.95f,
-            Setting.BallSpeed => 1f,
-            Setting.CuePower => 75f,
-            Setting.EffectsVolume => 0.8f,
-            Setting.Friction => 2.2f,
-            Setting.Fullscreen => Screen.fullScreen ? 1f : 0f,
-            Setting.MasterVolume => 0.8f,
-            Setting.MatchCoins => 10f,
-            Setting.MatchCoinsMax => 100f,
-            Setting.MatchCoinsMin => 10f,
-            Setting.Music => 1f,
-            Setting.MusicVolume => 0.4f,
-            Setting.Quality => QualitySettings.GetQualityLevel(),
-            Setting.RackCoins => 1f,
-            Setting.RackCoinsMax => 10f,
-            Setting.RackCoinsMin => 1f,
-            Setting.RacksToWin => 2f,
-            Setting.RailBounce => 0.8f,
-            Setting.TargetLine => 1f,
-            Setting.TargetRings => 1f,
-            Setting.TopDownStart => 0f,
-            Setting.VSync => 1f,
-            _ => 0f
+            Setting.AimBounces     =>   2.00f,
+            Setting.AimLine        =>   1.00f,
+            Setting.AimSensitivity =>   2.00f,
+            Setting.BallBounce     =>   0.95f,
+            Setting.BallSpeed      =>   1.00f,
+            Setting.CuePower       =>  75.00f,
+            Setting.EffectsVolume  =>   0.80f,
+            Setting.Friction       =>   2.20f,
+            Setting.Fullscreen     => Screen.fullScreen ? 1.00f : 0.00f,
+            Setting.MasterVolume   =>   0.80f,
+            Setting.MatchCoins     =>  10.00f,
+            Setting.MatchCoinsMax  => 100.00f,
+            Setting.MatchCoinsMin  =>  10.00f,
+            Setting.Music          =>   1.00f,
+            Setting.MusicVolume    =>   0.40f,
+            Setting.Quality        => QualitySettings.GetQualityLevel(),
+            Setting.RackCoins      =>   1.00f,
+            Setting.RackCoinsMax   =>  10.00f,
+            Setting.RackCoinsMin   =>   1.00f,
+            Setting.RacksToWin     =>   2.00f,
+            Setting.RailBounce     =>   0.80f,
+            Setting.TargetLine     =>   1.00f,
+            Setting.TargetRings    =>   1.00f,
+            Setting.TopDownStart   =>   0.00f,
+            Setting.VSync          =>   1.00f,
+                                 _ => .000f
         };
 
 
@@ -127,7 +127,7 @@ namespace Billiards
                 return;
             }
 
-            var all = (Setting[])System.Enum.GetValues(typeof(Setting));
+            Setting[] all = (Setting[])System.Enum.GetValues(typeof(Setting));
             values = new float[all.Length];
 
             foreach (Setting setting in all)
@@ -140,4 +140,4 @@ namespace Billiards
 
     }   // class GameSettings
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Scripts

@@ -2,9 +2,10 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Editor
 {
     // Builds a private-lounge room and table base around the playing surface.
     // Run from Tools > Billiards > Build Room. Delete the "Room" object to rebuild.
@@ -12,23 +13,30 @@ namespace Billiards
     {
         private const string ScenePath = "Assets/Scenes/Billiards/Billiards.unity";
         private const string Folder    = "Assets/Scenes/Billiards/Room";
+        private const float  FloorY    = -8f;     // Table height (10 units = 1 m).
+        private const float  HalfX     = 45f;
+        private const float  HalfZ     = 40f;
+        private const float  Height    = 30f;
 
-        private const float FloorY = -8f;     // Table height (10 units = 1 m).
-        private const float HalfX  = 45f;
-        private const float HalfZ  = 40f;
-        private const float Height = 30f;
-
-        private static Transform     room;
         private static System.Random random;
-        private static Material      floor, rug, wall, wood, dark, brass, leather, glow, neon;
+        private static Transform     room;
+        private static Material      brass;
+        private static Material      dark;
+        private static Material      floor;
         private static Material[]    glass;
+        private static Material      glow;
+        private static Material      leather;
+        private static Material      neon;
+        private static Material      rug;
+        private static Material      wall;
+        private static Material      wood;
 
 
 
         [MenuItem("Tools/Billiards/Build Room")]
         public static void Build()
         {
-            var scene = EditorSceneManager.GetActiveScene();
+            Scene scene = EditorSceneManager.GetActiveScene();
 
             if (EditorApplication.isPlaying || scene.path != ScenePath || GameObject.Find("Room") != null)
             {
@@ -53,9 +61,10 @@ namespace Billiards
             BuildTableBase();
             BuildLighting();
 
-            AssetDatabase.SaveAssets();
+            AssetDatabase     .SaveAssets();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+
             Debug.Log("Billiards room built.");
 
         }   // Build()
@@ -116,7 +125,7 @@ namespace Billiards
 
         private static void CreateMaterials()
         {
-            var shade = new float[16];
+            float[] shade = new float[16];
 
             for (int i = 0; i < shade.Length; i++)
             {
@@ -140,26 +149,26 @@ namespace Billiards
 
             Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
 
-            floor   = NewMaterial("Floor",   Color.white, 0.35f);
-            rug     = NewMaterial("Rug",     Color.white, 0f);
-            wall    = NewMaterial("Wall",    new Color(0.13f, 0.17f, 0.24f),  0.05f);
-            wood    = NewMaterial("Wood",    new Color(0.2f,  0.09f, 0.045f), 0.45f);
-            dark    = NewMaterial("Dark",    new Color(0.05f, 0.04f, 0.04f),  0.3f);
-            brass   = NewMaterial("Brass",   new Color(0.75f, 0.56f, 0.22f),  0.7f);
-            leather = NewMaterial("Leather", new Color(0.35f, 0.05f, 0.05f),  0.4f);
-            glow    = NewMaterial("Glow",    new Color(1f,    0.78f, 0.45f),  0f, unlit);
-            neon    = NewMaterial("Neon",    new Color(0.1f,  0.75f, 1f),     0f, unlit);
+            brass   = NewMaterial("Brass",   new Color(0.75f, 0.56f, 0.220f), 0.70f);
+            dark    = NewMaterial("Dark",    new Color(0.05f, 0.04f, 0.040f), 0.30f);
+            floor   = NewMaterial("Floor",       Color.white, 0.35f);
+            glow    = NewMaterial("Glow",    new Color(1.00f, 0.78f, 0.450f), 0.00f, unlit);
+            leather = NewMaterial("Leather", new Color(0.35f, 0.05f, 0.050f), 0.40f);
+            neon    = NewMaterial("Neon",    new Color(0.10f, 0.75f, 1.000f), 0.00f, unlit);
+            rug     = NewMaterial("Rug",         Color.white, 0.00f);
+            wall    = NewMaterial("Wall",    new Color(0.13f, 0.17f, 0.240f), 0.05f);
+            wood    = NewMaterial("Wood",    new Color(0.20f, 0.09f, 0.045f), 0.45f);
 
             glass = new[]
             {
                 NewMaterial("Bottle Green", new Color(0.05f, 0.35f, 0.15f), 0.9f),
-                NewMaterial("Bottle Amber", new Color(0.6f,  0.3f,  0.05f), 0.9f),
-                NewMaterial("Bottle Blue",  new Color(0.05f, 0.2f,  0.5f),  0.9f)
+                NewMaterial("Bottle Amber", new Color(0.60f, 0.30f, 0.05f), 0.9f),
+                NewMaterial("Bottle Blue",  new Color(0.05f, 0.20f, 0.50f), 0.9f)
             };
 
-            floor.SetTexture("_BaseMap", planks);
+            floor.SetTexture     ("_BaseMap", planks);
             floor.SetTextureScale("_BaseMap", new Vector2(6f, 5f));
-            rug.SetTexture("_BaseMap", carpet);
+            rug.  SetTexture     ("_BaseMap", carpet);
 
         }   // CreateMaterials()
 
@@ -183,21 +192,21 @@ namespace Billiards
 
 
         private static Transform Box(string name, Vector3 position, Vector3 scale, Material material) =>
-            Add(PrimitiveType.Cube, name, position, scale, material);
+                                 Add(PrimitiveType.Cube, name, position, scale, material);
 
 
         private static Transform Cylinder(string name, Vector3 position, Vector3 scale, Material material) =>
-            Add(PrimitiveType.Cylinder, name, position, scale, material);
+                                 Add(PrimitiveType.Cylinder, name, position, scale, material);
 
 
         private static void BuildShell()
         {
             // Floor and walls are one-sided quads, so a camera outside them still sees in.
             Add(PrimitiveType.Quad, "Floor", new Vector3(0f, FloorY, 0f), new Vector3(2f * HalfX, 2f * HalfZ, 1f), floor)
-                .rotation = Quaternion.Euler(90f, 0f, 0f);
+                             .rotation = Quaternion.Euler(90f, 0f, 0f);
 
             Add(PrimitiveType.Quad, "Rug", new Vector3(0f, FloorY + 0.02f, 0f), new Vector3(38f, 26f, 1f), rug)
-                .rotation = Quaternion.Euler(90f, 0f, 0f);
+                             .rotation = Quaternion.Euler(90f, 0f, 0f);
 
             Vector3[] centres = { new(0f, 0f, HalfZ), new(0f, 0f, -HalfZ), new(-HalfX, 0f, 0f), new(HalfX, 0f, 0f) };
             float[]   yaws    = { 0f, 180f, -90f, 90f };
@@ -210,19 +219,19 @@ namespace Billiards
                 Vector3    along    = rotation * Vector3.right;
 
                 Vector3 At(float u, float depth, float y) =>
-                    centres[i] + along * u + inward * depth + Vector3.up * (FloorY + y);
+                           centres[i] + along * u + inward * depth + Vector3.up * (FloorY + y);
 
                 Add(PrimitiveType.Quad, "Wall", At(0f, 0f, Height * 0.5f), new Vector3(length, Height, 1f), wall)
-                    .rotation = rotation;
+                                 .rotation = rotation;
 
-                Box("Wainscot",  At(0f, 0.15f, 4f),   new Vector3(length, 8f,   0.3f), wood ).rotation = rotation;
+                Box("Wainscot",  At(0f, 0.15f, 4f),   new Vector3(length, 8.0f, 0.3f), wood ).rotation = rotation;
                 Box("Dado Rail", At(0f, 0.35f, 8.2f), new Vector3(length, 0.4f, 0.5f), brass).rotation = rotation;
 
                 for (float u = -length * 0.5f + 7.5f; u < length * 0.5f; u += 15f)
                 {
-                    Box("Panel",      At(u, 0.35f, 4f),    new Vector3(10f,  5.5f, 0.1f), dark ).rotation = rotation;
-                    Box("Sconce",     At(u, 0.5f,  16f),   new Vector3(0.9f, 2.4f, 0.6f), glow ).rotation = rotation;
-                    Box("Sconce Cap", At(u, 0.6f,  17.4f), new Vector3(1.6f, 0.3f, 0.9f), brass).rotation = rotation;
+                    Box("Panel",      At(u, 0.35f, 4f),    new Vector3(10.0f, 5.5f, 0.1f), dark ).rotation = rotation;
+                    Box("Sconce",     At(u, 0.5f,  16f),   new Vector3( 0.9f, 2.4f, 0.6f), glow ).rotation = rotation;
+                    Box("Sconce Cap", At(u, 0.6f,  17.4f), new Vector3( 1.6f, 0.3f, 0.9f), brass).rotation = rotation;
                 }
             }
 
@@ -235,8 +244,8 @@ namespace Billiards
             {
                 foreach (float z in new[] { -15f, 15f })
                 {
-                    Box("Frame",   new Vector3(side * (HalfX - 0.3f),  6f, z), new Vector3(0.4f, 8f, 10f), brass);
-                    Box("Picture", new Vector3(side * (HalfX - 0.55f), 6f, z), new Vector3(0.2f, 7f,  9f), dark);
+                    Box("Frame",   new Vector3(side * (HalfX - 0.3f),  6f, z), new Vector3(0.4f, 8.0f, 10.0f), brass);
+                    Box("Picture", new Vector3(side * (HalfX - 0.55f), 6f, z), new Vector3(0.2f, 7.0f,  9.0f), dark);
 
                     for (int k = 0; k < 3; k++)
                     {
@@ -254,9 +263,9 @@ namespace Billiards
         {
             const float z = HalfZ - 9f;
 
-            Box("Bar",      new Vector3(0f, FloorY + 5f,    z),        new Vector3(36f,   10f,   3f),   wood);
-            Box("Bar Top",  new Vector3(0f, FloorY + 10.3f, z),        new Vector3(37.5f, 0.6f,  4.2f), dark);
-            Box("Bar Neon", new Vector3(0f, FloorY + 9.4f,  z - 1.6f), new Vector3(36f,   0.25f, 0.2f), neon);
+            Box("Bar",      new Vector3(0f, FloorY + 5f,    z),        new Vector3(36.0f, 10.00f, 3.0f), wood);
+            Box("Bar Top",  new Vector3(0f, FloorY + 10.3f, z),        new Vector3(37.5f,  0.60f, 4.2f), dark);
+            Box("Bar Neon", new Vector3(0f, FloorY + 9.4f,  z - 1.6f), new Vector3(36.0f,  0.25f, 0.2f), neon);
 
             for (int shelf = 0; shelf < 3; shelf++)
             {
@@ -268,16 +277,16 @@ namespace Billiards
                     float    h        = 0.8f + 0.5f * (float)random.NextDouble();
                     Material material = glass[random.Next(glass.Length)];
 
-                    Cylinder("Bottle", new Vector3(x, y + 0.15f + h,              HalfZ - 1.4f), new Vector3(0.8f, h,     0.8f), material);
-                    Cylinder("Neck",   new Vector3(x, y + 0.15f + 2f * h + 0.35f, HalfZ - 1.4f), new Vector3(0.3f, 0.35f, 0.3f), material);
+                    Cylinder("Bottle", new Vector3(x, y + 0.15f + h,                HalfZ - 1.4f), new Vector3(0.8f, h,     0.8f), material);
+                    Cylinder("Neck",   new Vector3(x, y + 0.15f + 2.0f * h + 0.35f, HalfZ - 1.4f), new Vector3(0.3f, 0.35f, 0.3f), material);
                 }
             }
 
             for (float x = -13.5f; x <= 13.5f; x += 9f)
             {
-                Cylinder("Stool Seat", new Vector3(x, FloorY + 7f,   HalfZ - 14f), new Vector3(3f,   0.4f, 3f),   leather);
-                Cylinder("Stool Stem", new Vector3(x, FloorY + 3.4f, HalfZ - 14f), new Vector3(0.5f, 3.3f, 0.5f), brass);
-                Cylinder("Stool Foot", new Vector3(x, FloorY + 0.2f, HalfZ - 14f), new Vector3(2.4f, 0.2f, 2.4f), brass);
+                Cylinder("Stool Seat", new Vector3(x, FloorY + 7.0f, HalfZ - 14.0f), new Vector3(3.0f, 0.4f, 3.0f), leather);
+                Cylinder("Stool Stem", new Vector3(x, FloorY + 3.4f, HalfZ - 14.0f), new Vector3(0.5f, 3.3f, 0.5f), brass);
+                Cylinder("Stool Foot", new Vector3(x, FloorY + 0.2f, HalfZ - 14.0f), new Vector3(2.4f, 0.2f, 2.4f), brass);
             }
 
         }   // BuildBar()
@@ -318,7 +327,7 @@ namespace Billiards
                 foreach (float z in new[] { -5.6f, 5.6f })
                 {
                     Cylinder("Leg",      new Vector3(x, -4.8f,         z), new Vector3(1.5f, 3.2f, 1.5f), wood);
-                    Cylinder("Leg Foot", new Vector3(x, FloorY + 0.3f, z), new Vector3(2f,   0.3f, 2f),   brass);
+                    Cylinder("Leg Foot", new Vector3(x, FloorY + 0.3f, z), new Vector3(2.0f, 0.3f, 2.0f), brass);
                 }
             }
 
@@ -331,30 +340,30 @@ namespace Billiards
 
             light.transform.SetParent(room);
             light.transform.position = position;
-            light.type               = LightType.Point;
             light.color              = colour;
             light.intensity          = intensity;
             light.range              = range;
+            light.type               = LightType.Point;
 
         }   // NewLamp()
 
 
         private static void BuildLighting()
         {
-            Color warm  = new(1f, 0.87f, 0.66f);
-            Color amber = new(1f, 0.7f,  0.4f);
+            Color warm  = new(1.0f, 0.87f, 0.66f);
+            Color amber = new(1.0f, 0.7f,  0.4f);
 
-            NewLamp("Table Light Left",  new Vector3(-7f, 10f, 0f),            warm,  1.1f, 24f);
-            NewLamp("Table Light Right", new Vector3( 7f, 10f, 0f),            warm,  1.1f, 24f);
-            NewLamp("Bar Light",         new Vector3( 0f, 12f, HalfZ - 9f),    amber, 1.6f, 30f);
-            NewLamp("Cue Rack Light",    new Vector3( 0f, 12f, -HalfZ + 7f),   amber, 1.2f, 25f);
+            NewLamp("Table Light Left",  new Vector3(-7.0f, 10.0f,          0.0f), warm,  1.1f, 24.0f);
+            NewLamp("Table Light Right", new Vector3( 7.0f, 10.0f,          0.0f), warm,  1.1f, 24.0f);
+            NewLamp("Bar Light",         new Vector3( 0.0f, 12.0f,  HalfZ - 9.0f), amber, 1.6f, 30.0f);
+            NewLamp("Cue Rack Light",    new Vector3( 0.0f, 12.0f, -HalfZ + 7.0f), amber, 1.2f, 25.0f);
 
             foreach (Light light in Object.FindObjectsOfType<Light>())
             {
                 if (light.type == LightType.Directional)
                 {
+                    light.color     = new Color(0.85f, 0.88f, 1.0f);
                     light.intensity = 0.55f;
-                    light.color     = new Color(0.85f, 0.88f, 1f);
                 }
             }
 
@@ -366,4 +375,4 @@ namespace Billiards
 
     }   // class RoomBuilder
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Editor

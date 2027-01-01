@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Layered, synthesized celebration sounds with stereo echo.
     public static class PoolSynth
@@ -293,4 +293,4 @@ namespace Billiards
 
     }   // class PoolSynth
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Scripts

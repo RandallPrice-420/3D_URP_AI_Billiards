@@ -1,3 +1,4 @@
+using Assets.Scenes.Billiards.Scripts;
 using System;
 using System.Collections.Generic;
 using UnityEditor;
@@ -5,7 +6,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Editor
 {
     // Builds one room prefab for each picture in the Pool Halls folder.
     // Run from Tools > Billiards > Build Pool Hall Prefabs.
@@ -1113,4 +1114,4 @@ namespace Billiards
 
     }   // class PoolHallPrefabs
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Editor

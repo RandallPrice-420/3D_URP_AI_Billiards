@@ -1,7 +1,7 @@
 using UnityEngine;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Art from the Unity UI Samples package, shared by every screen.
     public sealed class UiTheme : ScriptableObject
@@ -91,4 +91,4 @@ namespace Billiards
 
     }   // class UITheme
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Scripts

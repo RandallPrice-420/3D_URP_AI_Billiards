@@ -1,9 +1,11 @@
+using Assets.Scenes.Billiards.Scripts;
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Editor
 {
     // Screen overlay: a panel per player, the aim and turn status, and potted balls.
     public sealed class PoolHud
@@ -19,13 +21,14 @@ namespace Billiards
         private const int IconCount  = 8;    // Seven group balls plus the 8.
         private const int IconPixels = 64;
 
-        // Brightened ball colours for text, for balls 1 to 8.
+        // Brightened ball colors for text, for balls 1 to 8.
         private static readonly string[] BallTextColors =
         {
             "#FFE030", "#5C8CFF", "#FF4848", "#C070FF", "#FF9020", "#30E080", "#F06080", "#B0B0B0"
         };
 
         private readonly Text[]        details = new Text[2];
+        private readonly Text[]        racks   = new Text[2];
         private readonly Texture2D[]   faces   = new Texture2D[16];
         private readonly Text          footer;
         private readonly RawImage[,]   icons   = new RawImage[2, IconCount];
@@ -52,27 +55,27 @@ namespace Billiards
             Canvas canvas = UiKit.NewCanvas(parent, "HUD", 0);
             root          = canvas.gameObject;
 
-            BuildPanel(canvas.transform, 0, new Vector2(0f, 1f), new Vector2( 20f, -20f));
-            BuildPanel(canvas.transform, 1, new Vector2(1f, 1f), new Vector2(-20f, -20f));
+            BuildPanel(canvas.transform, 0, new Vector2(0.0f, 1.0f), new Vector2( 20.0f, -20.0f));
+            BuildPanel(canvas.transform, 1, new Vector2(1.0f, 1.0f), new Vector2(-20.0f, -20.0f));
 
-            Vector2 top    = new(0.5f, 1f);
-            Vector2 bottom = new(0.5f, 0f);
+            Vector2 top    = new(0.5f, 1.0f);
+            Vector2 bottom = new(0.5f, 0.0f);
 
             UiKit.Panel(canvas.transform,
                         theme.title,
                         new Color(theme.accent.r, theme.accent.g, theme.accent.b, 0.8f),
                         top,
-                        new Vector2(0f, -20f),
-                        new Vector2(900f, 90f));
+                        new Vector2(  0.0f, -20.0f),
+                        new Vector2(900.0f,  90.0f));
 
-            status = NewText(canvas.transform, 40, top,    new Vector2(0f, -25f), new Vector2( 820f,  80f));
-            potted = NewText(canvas.transform, 38, top,    new Vector2(0f,-105f), new Vector2( 820f,  40f));
-            footer = NewText(canvas.transform, 34, bottom, new Vector2(0f,  10f), new Vector2(1400f,  34f));
+            footer = NewText(canvas.transform, 34, bottom, new Vector2(0.0f,  10.0f), new Vector2(1400.0f, 34.0f));
+            potted = NewText(canvas.transform, 38, top,    new Vector2(0.0f,-105.0f), new Vector2( 820.0f, 40.0f));
+            status = NewText(canvas.transform, 40, top,    new Vector2(0.0f, -25.0f), new Vector2( 820.0f, 80.0f));
 
             potted.color = UiKit.Gold;
-            potted.horizontalOverflow = HorizontalWrapMode.Overflow;
             status.color = UiKit.Cream;
             footer.color = new Color(0.45f, 0.82f, 0.78f);
+            potted.horizontalOverflow = HorizontalWrapMode.Overflow;
 
         }   // PoolHud()
 
@@ -88,13 +91,14 @@ namespace Billiards
                 clicked();
             });
 
-            Anchor((RectTransform)button.transform, new Vector2(1f, 0f), new Vector2(-20f, 50f), new Vector2(300f, 60f));
+            Anchor((RectTransform)button.transform, new Vector2(1.0f, 0.0f), new Vector2(-20.0f, 50.0f), new Vector2(300.0f, 60.0f));
 
         }   // AddButton()
 
 
         // aimBall is the ball in line with the cue, or -1. Text is only rebuilt when something changes.
-        public void Refresh(PoolRules rules, PoolPhysics table, int aimBall, bool shotRunning, float power)
+        public void Refresh(PoolRules rules, PoolPhysics table, int aimBall, bool shotRunning, float power,
+                            int racksWon0 = 0, int racksWon1 = 0, int racksToWin = 0)
         {
             int state = System.HashCode.Combine(
                         System.HashCode.Combine(rules.Message,
@@ -105,7 +109,7 @@ namespace Billiards
                                                 rules.Shots(0) + rules.Shots(1),
                                                 aimBall,
                                                 shotRunning,
-                                                Mathf.RoundToInt(power * 100f),
+                                                Mathf.RoundToInt(power * 100.0f),
                                                 table.PottedThisShot.Count,
                                                 PottedMask(table));
 
@@ -116,14 +120,12 @@ namespace Billiards
 
             shownState = state;
 
-            for (int player = 0; player < 2; player++)
-            {
-                RefreshPanel(rules, table, player);
-            }
+            RefreshPanel(rules, table, 0, racksWon0, racksToWin);
+            RefreshPanel(rules, table, 1, racksWon1, racksToWin);
 
             status.text = StatusText(rules, table, aimBall, shotRunning);
             potted.text = PottedText(table);
-            footer.text = $"Power:  {Mathf.RoundToInt(power * 100f)}%     "
+            footer.text = $"Power:  {Mathf.RoundToInt(power * 100.0f)}%     "
                         +  "Mouse:   aim  |  Hold  left  button  and  pull  down:   power  |  Tab:   view  |  R:   restart  |  Esc:   menu  |  F1:   settings";
 
         }   // Refresh()
@@ -135,9 +137,9 @@ namespace Billiards
 
         private static void Anchor(RectTransform rect, Vector2 anchor, Vector2 offset, Vector2 size)
         {
-            rect.anchorMin        = anchor;
-            rect.anchorMax        = anchor;
             rect.anchoredPosition = offset;
+            rect.anchorMax        = anchor;
+            rect.anchorMin        = anchor;
             rect.pivot            = anchor;
             rect.sizeDelta        = size;
 
@@ -173,34 +175,36 @@ namespace Billiards
 
         private void BuildPanel(Transform parent, int player, Vector2 anchor, Vector2 offset)
         {
-            Image panel    = UiKit.Panel(parent, theme.window, Color.white, anchor, offset, new Vector2(470f, 150f));
+            Image panel    = UiKit.Panel(parent, theme.window, Color.white, anchor, offset, new Vector2(470f, 180f));
             panel.name     = $"Player  {player + 1}";
             panels[player] = panel.gameObject.AddComponent<CanvasGroup>();
 
-            var bar = new GameObject("Colour Bar", typeof(Image));
+            GameObject bar = new("color Bar", typeof(Image));
 
             bar.transform.SetParent(panel.transform, false);
             bar.GetComponent<Image>().color = PlayerColors[player];
 
-            Anchor((RectTransform)bar.transform, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(470f, 6f));
+            Anchor((RectTransform)bar.transform, new Vector2(0.5f, 1.0f), Vector2.zero, new Vector2(470f, 6f));
 
-            Vector2 top = new(0.5f, 1f);
+            Vector2 top = new(0.5f, 0.95f);
 
-            titles [player]       = NewText(panel.transform, 46, top, new Vector2(0f, -10f), new Vector2(450f, 44f));
-            details[player]       = NewText(panel.transform, 34, top, new Vector2(0f, -54f), new Vector2(450f, 32f));
-            titles [player].color = PlayerColors[player];
+            details[player]       = NewText(panel.transform, 34, top, new Vector2(0.0f, -44.0f), new Vector2(450.0f, 32.0f));
+            racks  [player]       = NewText(panel.transform, 30, top, new Vector2(0.0f, -70.0f), new Vector2(450.0f, 30.0f));
+            titles [player]       = NewText(panel.transform, 46, top, new Vector2(0.0f, -10.0f), new Vector2(450.0f, 44.0f));
             details[player].color = UiKit.Gold;
+            racks  [player].color = UiKit.Mint;
+            titles [player].color = PlayerColors[player];
 
-            panel.gameObject.AddComponent<PanelPulse>().colour = PlayerColors[player];
+            panel.gameObject.AddComponent<PanelPulse>().color = PlayerColors[player];
 
             for (int i = 0; i < IconCount; i++)
             {
                 RawImage icon = new GameObject("Ball Icon", typeof(RawImage)).GetComponent<RawImage>();
 
                 icon.transform.SetParent(panel.transform, false);
-                Anchor(icon.rectTransform, new Vector2(0f, 0f), new Vector2(14f + i * 56f, 12f), new Vector2(48f, 48f));
+                Anchor(icon.rectTransform, new Vector2(0.0f, 0.0f), new Vector2(14.0f + i * 56.0f, 22.0f), new Vector2(48.0f, 48.0f));
 
-                Text number  = NewText(icon.transform, 28, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48f, 48f));
+                Text number  = NewText(icon.transform, 28, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(48.0f, 48.0f));
                 number.color = Color.black;
 
                 icons[player, i] = icon;
@@ -209,14 +213,14 @@ namespace Billiards
         }   // BuildPanel()
 
 
-        private Text NewText(Transform parent, int size, Vector2 anchor, Vector2 offset, Vector2 area)
+        private Text NewText(Transform parent, int fontSize, Vector2 anchor, Vector2 offset, Vector2 area)
         {
             Text text = new GameObject("Text", typeof(Text)).GetComponent<Text>();
 
             text.transform.SetParent(parent, false);
             text.alignment        = TextAnchor.MiddleCenter;
             text.font             = theme.font;
-            text.fontSize         = size;
+            text.fontSize         = fontSize;
             text.raycastTarget    = false;
             text.verticalOverflow = VerticalWrapMode.Overflow;
 
@@ -252,7 +256,7 @@ namespace Billiards
                 return string.Empty;
             }
 
-            var sorted = new System.Collections.Generic.List<int>(table.PottedThisShot);
+            List<int> sorted = new(table.PottedThisShot);
             sorted.Sort();
 
             StringBuilder text  = new("Potted:");
@@ -267,14 +271,14 @@ namespace Billiards
 
                 if (group != shown)
                 {
-                    text.Append(shown == null ? "   " : "   <color=#7090C0>|</color>   ").Append(group);
+                    text.Append((shown == null) ? "   " : "   <color=#7090C0>|</color>   ").Append(group);
                     shown = group;
                 }
 
                 if (number > 0)
                 {
-                    string colour = BallTextColors[(number <= 8) ? number - 1 : number - 9];
-                    text.Append($"  <color={colour}>{number}</color>");
+                    string color = BallTextColors[(number <= 8) ? number - 1 : number - 9];
+                    text.Append($"  <color={color}>{number}</color>");
                 }
             }
 
@@ -283,23 +287,26 @@ namespace Billiards
         }   // PottedText()
 
 
-        private void RefreshPanel(PoolRules rules, PoolPhysics table, int player)
+        private void RefreshPanel(PoolRules rules, PoolPhysics table, int player, int racksWon, int racksToWin)
         {
             int  group  = rules.Group(player);
             int  left   = rules.Remaining(table, player);
-            bool active = (rules.Winner < 0) ? rules.Current == player : rules.Winner == player;
+            bool active = (rules.Winner < 0)
+                        ? (rules.Current == player)
+                        : (rules.Winner  == player);
 
-            panels [player].alpha = active ? 1f : 0.5f;
+            panels [player].alpha = (active) ? 1.0f : 0.5f;
             panels [player].GetComponent<PanelPulse>().enabled = active;
-            titles [player].text  = $"{(active ? ">   " : "")}PLAYER  {player + 1}   -   {rules.GroupName(player)}";
+            titles [player].text  = $"PLAYER  {player + 1}   -   {rules.GroupName(player)}";
 
             // What is left to pot is dropped once the rack is over.
             string remaining      = (rules.Winner >= 0) ? ""
-                                  : (group == 0) ? "Open  table     "
-                                  : (left  == 0) ? "On  the  8  ball     "
+                                  : (group == 0)        ? "Open  table     "
+                                  : (left  == 0)        ? "On  the  8  ball     "
                                   : $"{left}  to  pot,  then  the  8     ";
 
             details[player].text  = $"{remaining}  Shots:  {rules.Shots(player)}";
+            racks  [player].text  = $"Racks:  {racksWon}  of  {racksToWin}";
 
             for (int i = 0; i < IconCount; i++)
             {
@@ -311,10 +318,13 @@ namespace Billiards
                     continue;
                 }
 
-                int number = (i == IconCount - 1) ? 8 : (group == 1) ? i + 1 : i + 9;
+                int number = (i == IconCount - 1) ? 8
+                           : (group == 1) ? i + 1 : i + 9;
 
                 icon.texture = faces[number];
-                icon.color   = table.Balls[number].Potted ? new Color(1f, 1f, 1f, 0.15f) : Color.white;
+                icon.color   = table.Balls[number].Potted
+                             ? new Color(1.0f, 1.0f, 1.0f, 0.15f)
+                             : Color.white;
 
                 icon.GetComponentInChildren<Text>().text = number.ToString();
             }
@@ -358,5 +368,5 @@ namespace Billiards
 
     }   // class PoolHud
 
-}   // namespace Billiards 
+}   // namespace Assets.Scenes.Billiards.Scripts 
 

@@ -1,6 +1,9 @@
+using Assets.Scenes.Billiards.Scripts;
+using System.Collections.Generic;
 using UnityEngine;
 
-namespace Billiards
+
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Simplified 8-ball for two players.
     public sealed class PoolRules
@@ -8,32 +11,35 @@ namespace Billiards
         public bool   BallInHand { get; set; }
         public bool   Break      { get; private set; } = true;
         public int    Current    { get; private set; }
-        public int[]  RacksWon   = new int[2];  // Racks won by each player in the match
-        public string Message    { get; private set; } = "Player  1  to  break";
+        public string Message    { get; private set; } = "Player  1  to  Break";
         public int    Winner     { get; private set; } = -1;
+        public int[]  RacksWon   = new int[2];  // Racks won by each player in the match
 
         // 0 = open table, 1 = solids, 2 = stripes
         private readonly int[] _groups = new int[2];
         private readonly int[] _shots  = new int[2];
 
 
+
         public PoolRules(int firstPlayer = 0)
         {
             Current = firstPlayer;
-            Message = $"Player  {firstPlayer + 1}  to  break";
+            Message = $"Player  {firstPlayer + 1}  to  Break";
+
         }   // PoolRules()
 
 
 
-        public void CountShot()      => _shots[Current]++;
+        public void   CountShot()             => _shots[Current]++;
 
-        public int Group(int player) => _groups[player];
+        public int    Group(int player)       => _groups[player];
 
         public static int GroupOf(int number) => (number == 0 || number == 8) ? 0 : number < 8 ? 1 : 2;
 
-        public string GroupName(int player)   => _groups[player] == 1 ? " Solids" : _groups[player] == 2 ? " Stripes" : " Open";
+        public string GroupName(int player)   => _groups[player] == 1 ? " SOLIDS" : _groups[player] == 2 ? " STRIPES" : " OPEN";
 
-        public int Shots(int player) => _shots[player];
+        public int    Shots(int player)       => _shots[player];
+
 
         public int Remaining(PoolPhysics table, int player)
         {
@@ -48,11 +54,13 @@ namespace Billiards
             }
 
             return count;
+
         }   // Remaining()
+
 
         public void Resolve(PoolPhysics table)
         {
-            var potted = table.PottedThisShot;
+            List<int> potted = table.PottedThisShot;
 
             int first   = table.FirstHit;
             int me      = Current;
@@ -135,8 +143,8 @@ namespace Billiards
 
             if (foul != null)
             {
-                Current    = other;
                 BallInHand = true;
+                Current    = other;
 
                 Respot(table, 0);
                 Message = $"{foul}.\nPlayer  {Current + 1}  has  ball  in  hand.    Click  to  place";
@@ -150,7 +158,9 @@ namespace Billiards
             }
 
             Message = $"Player  {Current + 1}  " + (keepTurn ? " shoots  again" : "  to  shoot");
+
         }   // Resolve()
+
 
         static void Respot(PoolPhysics table, int number)
         {
@@ -159,8 +169,8 @@ namespace Billiards
                 return;
             }
 
-            float   side = (number == 0) ? -1f : 1f;
-            Vector2 spot = new(PoolPhysics.HalfLength * 0.5f * side, 0f);
+            float   side = (number == 0) ? -1.0f : 1.0f;
+            Vector2 spot = new(PoolPhysics.HalfLength * 0.5f * side, 0.0f);
 
             for (int i = 0; i < 40 && !table.IsFree(spot, number); i++)
             {
@@ -168,7 +178,10 @@ namespace Billiards
             }
 
             table.Place(number, spot);
+
         }   // Respot()
 
-    }
-}
+
+    }   // class PoolRules
+
+}   // namespace Assets.Scenes.Billiards.Editor

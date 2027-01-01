@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Win screen effects, drawn with textures made in code.
     internal static class UiArt
@@ -408,4 +408,4 @@ namespace Billiards
 
     }   // class UiFireworks
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Scripts

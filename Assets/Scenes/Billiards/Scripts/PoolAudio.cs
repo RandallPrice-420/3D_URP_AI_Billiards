@@ -3,33 +3,33 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Sound effects generated in code, plus the music tracks.
     public sealed class PoolAudio : MonoBehaviour
     {
         private const int Rate = 44100;
 
-        private AudioClip boom;
-        private AudioClip button;
-        private AudioClip click;
-        private AudioClip coin;
-        private AudioClip cushion;
+        private AudioClip   boom;
+        private AudioClip   button;
+        private AudioClip   click;
+        private AudioClip   coin;
+        private AudioClip   cushion;
         private AudioSource effects;
-        private AudioClip fallback;    // Generated loop, used only when there are no music files.
-        private AudioClip foul;
-        private AudioClip launch;
-        private AudioClip matchWin;
+        private AudioClip   fallback;    // Generated loop, used only when there are no music files.
+        private AudioClip   foul;
+        private AudioClip   launch;
+        private AudioClip   matchWin;
         private AudioSource music;
-        private AudioClip pocket;
-        private AudioClip rackWin;
-        private AudioClip scratch;
-        private AudioClip strike;
+        private AudioClip   pocket;
+        private AudioClip   rackWin;
+        private AudioClip   scratch;
+        private AudioClip   strike;
         private AudioClip[] tracks;
 
-        private int choice = -1; // 0 = random, otherwise track number.
-        private int current = -1;
-        private float duckUntil;    // Music stays quiet while a fanfare plays.
+        private int         choice  = -1; // 0 = random, otherwise track number.
+        private int         current = -1;
+        private float       duckUntil;    // Music stays quiet while a fanfare plays.
 
 
 
@@ -43,16 +43,17 @@ namespace Billiards
         }   // ApplyVolumes()
 
 
-        public void Boom() => Play(boom, 0.8f);
-        public void Button() => Play(button, 0.6f);
-        public void Click(float speed) => Play(click, Mathf.Clamp01(speed / 30f));
-        public void Coin(float volume) => Play(coin, volume);
-        public void Cushion(float speed) => Play(cushion, Mathf.Clamp01(speed / 30f));
-        public void Foul() => Play(foul, 0.9f);
-        public void Launch() => Play(launch, 0.5f);
-        public void Pocket() => Play(pocket, 1.0f);
-        public void Strike(float power) => Play(strike, 0.3f + 0.7f * power);
-        public void Scratch() => Play(scratch, 1.0f);
+        public void Boom   ()             => Play(boom,    0.8f);
+        public void Button ()             => Play(button,  0.6f);
+        public void Click  (float speed ) => Play(click,   Mathf.Clamp01(speed / 30f));
+        public void Coin   (float volume) => Play(coin,    volume);
+        public void Cushion(float speed ) => Play(cushion, Mathf.Clamp01(speed / 30f));
+        public void Foul   ()             => Play(foul,    0.9f);
+        public void Launch ()             => Play(launch,  0.5f);
+        public void Pocket ()             => Play(pocket,  1.0f);
+        public void Strike (float power ) => Play(strike,  0.3f + 0.7f * power);
+        public void Scratch()             => Play(scratch, 1.0f);
+
 
         public void PlayRandomEffect()
         {
@@ -60,15 +61,15 @@ namespace Billiards
 
             switch (pick)
             {
-                case 0: Boom(); break;
-                case 1: Button(); break;
-                case 2: Click(15f); break;
-                case 3: Cushion(15f); break;
-                case 4: Foul(); break;
-                case 5: Launch(); break;
-                case 6: Pocket(); break;
-                case 7: Scratch(); break;
-                default: Strike(0.7f); break;
+                case 0 : Boom   ();     break;
+                case 1 : Button ();     break;
+                case 2 : Click  (15f);  break;
+                case 3 : Cushion(15f);  break;
+                case 4 : Foul   ();     break;
+                case 5 : Launch ();     break;
+                case 6 : Pocket ();     break;
+                case 7 : Scratch();     break;
+                default: Strike (0.7f); break;
             }
 
         }   // PlayRandomEffect()
@@ -137,23 +138,23 @@ namespace Billiards
 
         private void Awake()
         {
-            effects = gameObject.AddComponent<AudioSource>();
-            music = gameObject.AddComponent<AudioSource>();
+            effects  = gameObject.AddComponent<AudioSource>();
+            music    = gameObject.AddComponent<AudioSource>();
 
-            button = Tone("Button", 0.07f, 660f, 35f, 0.0f);
-            click = Tone("Click", 0.06f, 2400f, 60f, 0.5f);
-            cushion = Tone("Cushion", 0.12f, 170f, 30f, 0.2f);
-            pocket = Tone("Pocket", 0.30f, 95f, 12f, 0.3f);
-            strike = Tone("Strike", 0.08f, 900f, 45f, 0.4f);
+            button   = Tone("Button",  0.07f,  660f, 35f, 0.0f);
+            click    = Tone("Click",   0.06f, 2400f, 60f, 0.5f);
+            cushion  = Tone("Cushion", 0.12f,  170f, 30f, 0.2f);
+            pocket   = Tone("Pocket",  0.30f,   95f, 12f, 0.3f);
+            strike   = Tone("Strike",  0.08f,  900f, 45f, 0.4f);
 
-            // Two low buzzes for a foul, a rising arpeggio for a rack, a longer fanfare for the match.
-            foul = Jingle("Foul", 0.18f, true, 155.6f, 0f, 116.5f, 116.5f);
-            rackWin = PoolSynth.RackWin();
+            // Two   low buzzes for a foul, a rising arpeggio for a rack, a longer fanfare for the match.
+            foul     = Jingle("Foul", 0.18f, true, 155.6f, 0f, 116.5f, 116.5f);
+            rackWin  = PoolSynth.RackWin();
             matchWin = PoolSynth.MatchWin();
-            coin = PoolSynth.Coin();
-            launch = PoolSynth.Launch();
-            boom = PoolSynth.Boom();
-            scratch = Slide("Scratch", 0.7f, 900f, 110f);
+            coin     = PoolSynth.Coin();
+            launch   = PoolSynth.Launch();
+            boom     = PoolSynth.Boom();
+            scratch  = Slide("Scratch", 0.7f, 900f, 110f);
 
         }   // Awake()
 
@@ -315,4 +316,4 @@ namespace Billiards
 
     }   // class PoolAudio
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Scripts

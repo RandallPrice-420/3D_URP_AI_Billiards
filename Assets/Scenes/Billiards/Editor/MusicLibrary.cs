@@ -1,9 +1,10 @@
- using System.Linq;
+using Assets.Scenes.Billiards.Scripts;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Editor
 {
     // Keeps the theme's track list in step with the Audio/Music folder.
     public sealed class MusicLibrary : AssetPostprocessor
@@ -64,4 +65,4 @@ namespace Billiards
 
     }   // class MusicLibrary
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Editor

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Applies a room's ambient light when its prefab is in the scene.
     [ExecuteAlways]
@@ -22,4 +22,4 @@ namespace Billiards
 
     }   // class RoomAmbient
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Scripts

@@ -1,8 +1,10 @@
+using Assets.Scenes.Billiards.Editor;
+using Assets.Scenes.Billiards.Scripts;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Editor
 {
     // Builds the table at runtime, reads input and mirrors the simulation.
     public sealed class PoolGame : MonoBehaviour
@@ -18,32 +20,31 @@ namespace Billiards
 
 
 
-        private const float PowerSensitivity = 0.04f;
-        private const float FieldOfView      = 50f;
-        private const float FitMargin        = 0.76f;    // Fraction of the screen the table may fill.
-        private const float PlaceSensitivity = 0.25f;
-        private const float GlowSize         = 1.4f;     // Width of the halo quad.
-        private const float GlowAtFullPull   = 0.07f;    // Glow left with the cue fully drawn back.
-        private const float GlowFadeOut      = 0.3f;     // Seconds to disappear after release.
+        private const float PowerSensitivity =  0.04f;
+        private const float FieldOfView      = 50.00f;
+        private const float FitMargin        =  0.76f;      // Fraction of the screen the table may fill.
+        private const float PlaceSensitivity =  0.25f;
+        private const float GlowSize         =  1.40f;      // Width of the halo quad.
+        private const float GlowAtFullPull   =  0.07f;      // Glow left with the cue fully drawn back.
+        private const float GlowFadeOut      =  0.30f;      // Seconds to disappear after release.
+        private const float TablePitch       = 45.00f;
+        private const int   ChainLength      =  3;          // Further balls the target line carries on to.
 
-        private float glowFade = 1f;
-        private const float TablePitch       = 45f;
-        private const int   ChainLength      = 3;        // Further balls the target line carries on to.
 
+        private readonly Renderer[]     glows       = new Renderer[16];
+        private readonly Vector2[]      lastPos     = new Vector2[16];
+        private readonly Transform[]    views       = new Transform[16];
         private readonly LineRenderer[] chainGuides = new LineRenderer[ChainLength];
 
-        private readonly Renderer[]     glows   = new Renderer[16];
-        private readonly Vector2[]      lastPos = new Vector2[16];
-        private readonly Transform[]    views   = new Transform[16];
-
-        private Material     glowMaterial;
-        private int          aimBall = -1;
+        private int          aimBall  = -1;
         private float        aimAngle;
         private Material     baseMaterial;
         private Camera       cam;
         private bool         charging;
         private int          currentBreaker;
         private Transform    cue;
+        private float        glowFade = 1.0f;
+        private Material     glowMaterial;
         private LineRenderer guide;
         private PoolHud      hud;
         private Vector2      placeTarget;
@@ -77,7 +78,7 @@ namespace Billiards
         {
             charging = false;
             playing  = value;
-            power    = 0f;
+            power    = 0.0f;
 
             if (!value)
             {
@@ -139,7 +140,7 @@ namespace Billiards
                 }
 
                 charging = false;
-                power    = 0f;
+                power    = 0.0f;
             }
             else if (topView)
             {
@@ -173,7 +174,7 @@ namespace Billiards
 
             baseMaterial        = GraphicsSettings.currentRenderPipeline.defaultMaterial;
             cam                 = Camera.main;
-            cam.backgroundColor = new Color(0.07f, 0.08f, 0.1f);
+            cam.backgroundColor = new Color(0.07f, 0.08f, 0.10f);
             cam.clearFlags      = CameraClearFlags.SolidColor;
             cam.nearClipPlane   = 0.1f;
             Rules               = new PoolRules();
@@ -192,7 +193,7 @@ namespace Billiards
         private void BuildAimAids()
         {
             guide       = NewGuide("Aim  Guide",    Color.white);
-            targetGuide = NewGuide("Target  Guide", new Color(1f, 0.85f, 0.2f));
+            targetGuide = NewGuide("Target  Guide", new Color(1.0f, 0.85f, 0.2f));
 
             for (int i = 0; i < ChainLength; i++)
             {
@@ -207,11 +208,11 @@ namespace Billiards
             Transform stick = Shape(PrimitiveType.Cylinder,
                                     "Stick",
                                     Vector3.zero,
-                                    new Vector3(0.16f, 4f, 0.16f),
+                                    new Vector3(0.16f, 4.0f, 0.16f),
                                     NewMaterial(new Color(0.75f, 0.55f, 0.3f), 0.5f));
 
             stick.SetParent(cue, false);
-            stick.SetLocalPositionAndRotation(new Vector3(0f, 0f, -4f), Quaternion.Euler(90f, 0f, 0f));
+            stick.SetLocalPositionAndRotation(new Vector3(0.0f, 0.0f, -4.0f), Quaternion.Euler(90.0f, 0.0f, 0.0f));
 
         }   // BuildAimAids()
 
@@ -255,7 +256,7 @@ namespace Billiards
                 views  [i] = Shape(PrimitiveType.Sphere,
                                    "Ball " + i,
                                    ToWorld(Table.Balls[i].Position),
-                                   Vector3.one * (PoolPhysics.Radius * 2f),
+                                   Vector3.one * (PoolPhysics.Radius * 2.0f),
                                    material);
 
                 lastPos[i] = Table.Balls[i].Position;
@@ -301,20 +302,20 @@ namespace Billiards
 
             Material hole = NewMaterial(Color.clear, 0f);
             Material felt = NewMaterial(new Color(0.04f, 0.38f, 0.22f), 0.05f);
-            Material wood = NewMaterial(new Color(0.28f, 0.13f, 0.06f), 0.4f);
+            Material wood = NewMaterial(new Color(0.28f, 0.13f, 0.06f), 0.40f);
 
             Shape(PrimitiveType.Cube, 
                   "Felt",
-                  new Vector3(0f, -0.25f, 0f),
-                  new Vector3(2f * length, 0.5f, 2f * width),
+                  new Vector3(0.0f, -0.25f, 0.0f),
+                  new Vector3(2.0f * length, 0.5f, 2.0f * width),
                   felt);
 
             foreach (float z in new[] { -width - 0.7f, width + 0.7f })
             {
                 Shape(PrimitiveType.Cube,
                       "Rail",
-                      new Vector3(0f, 0f, z),
-                      new Vector3(2f * length + 2.8f, 0.8f, 1.4f),
+                      new Vector3(0.0f, 0.0f, z),
+                      new Vector3(2.0f * length + 2.8f, 0.8f, 1.4f),
                       wood);
             }
 
@@ -322,14 +323,14 @@ namespace Billiards
             {
                 Shape(PrimitiveType.Cube,
                       "Rail",
-                      new Vector3(x, 0f, 0f),
-                      new Vector3(1.4f, 0.8f, 2f * width),
+                      new Vector3(x, 0.0f, 0.0f),
+                      new Vector3(1.4f, 0.8f, 2.0f * width),
                       wood);
             }
 
             for (int i = 0; i < PoolPhysics.Pockets.Length; i++)
             {
-                float size = 2f * ((i == 1 || i == 4)
+                float size = 2.0f * ((i == 1 || i == 4)
                            ? PoolPhysics.SideCapture 
                            : PoolPhysics.CornerCapture);
 
@@ -349,11 +350,11 @@ namespace Billiards
             const float x = PoolPhysics.HalfLength + 1.4f;
             const float z = PoolPhysics.HalfWidth  + 1.4f;
 
-            Quaternion rotation = Quaternion.Euler(TablePitch, yaw, 0f);
+            Quaternion rotation = Quaternion.Euler(TablePitch, yaw, 0.0f);
             Quaternion toCamera = Quaternion.Inverse(rotation);
             float      tanY     = Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad) * FitMargin;
             float      tanX     = tanY * cam.aspect;
-            float      distance = 0f;
+            float      distance = 0.0f;
 
             for (int i = 0; i < 4; i++)
             {
@@ -408,28 +409,28 @@ namespace Billiards
 
             // Counts up while aiming, easing the camera back behind the cue ball after a shot or placement.
             settle = (topView || overview || shotRunning)
-                   ? 0f
-                   : Mathf.Min(1f, settle + Time.deltaTime);
+                   ? 0.0f
+                   : Mathf.Min(1.0f, settle + Time.deltaTime);
 
             if (topView)
             {
                 // Sized and shifted down to leave room for the player panels.
-                cam.orthographicSize = Mathf.Max(10f, 16f / cam.aspect);
-                cam.transform.SetPositionAndRotation(new Vector3(0f, 30f, 1.3f), Quaternion.Euler(90f, 0f, 0f));
+                cam.orthographicSize = Mathf.Max(10.0f, 16.0f / cam.aspect);
+                cam.transform.SetPositionAndRotation(new Vector3(0.0f, 30.0f, 1.3f), Quaternion.Euler(90f, 0f, 0f));
 
                 return;
             }
 
             Vector3 look;
-            Vector3 forward = ToWorld(AimDirection, 0f);
+            Vector3 forward = ToWorld(AimDirection, 0.0f);
             Vector3 target;
             float   rate;
 
             if (overview)
             {
                 // Fixed view while placing the cue ball, so the camera never chases it.
-                FitTable(0f, out target, out look);
-                rate = 3f;
+                FitTable(0.0f, out target, out look);
+                rate = 3.0f;
             }
             else if (shotRunning)
             {
@@ -440,9 +441,9 @@ namespace Billiards
             else
             {
                 Vector3 focus = ToWorld(Table.Balls[0].Position);
-                look          = focus + forward * 3f;
-                rate          = Mathf.Lerp(2.5f, 12f, settle);
-                target        = focus - forward * 9f + Vector3.up * 4.5f;
+                look          = focus + forward * 3.0f;
+                rate          = Mathf.Lerp(2.5f, 12.0f, settle);
+                target        = focus - forward * 9.0f + Vector3.up * 4.5f;
             }
 
             float blend = 1f - Mathf.Exp(-rate * Time.deltaTime);
@@ -457,7 +458,7 @@ namespace Billiards
         private bool MouseOnTable(out Vector2 point)
         {
             Ray     ray   = cam.ScreenPointToRay(Input.mousePosition);
-            Plane   plane = new(Vector3.up, new Vector3(0f, PoolPhysics.Radius, 0f));
+            Plane   plane = new(Vector3.up, new Vector3(0.0f, PoolPhysics.Radius, 0.0f));
             bool    hit   = plane.Raycast(ray, out float distance);
             Vector3 world = ray.GetPoint(distance);
             point         = new Vector2(world.x, world.z);
@@ -472,7 +473,7 @@ namespace Billiards
             LineRenderer line      = new GameObject(name).AddComponent<LineRenderer>();
             line.positionCount     = 2;
             line.shadowCastingMode = ShadowCastingMode.Off;
-            line.sharedMaterial    = NewMaterial(color, 0f);
+            line.sharedMaterial    = NewMaterial(color, 0.0f);
             line.widthMultiplier   = 0.05f;
             line.transform.SetParent(transform);
 
@@ -542,10 +543,9 @@ namespace Billiards
 
         private void Restart()
         {
-
-            aimAngle    = 0f;
+            aimAngle    = 0.0f;
             charging    = false;
-            power       =  0f;
+            power       = 0.0f;
             shotRunning = false;
             wasPlacing  = false;
             Rules       = new PoolRules(currentBreaker);
@@ -588,10 +588,10 @@ namespace Billiards
                 views[i].position = ToWorld(ball.Position);
                 float distance    = delta.magnitude;
 
-                if (distance > 0.0001f && distance < 2f)
+                if (distance > 0.0001f && distance < 2.0f)
                 {
                     views[i].Rotate(Vector3.Cross(Vector3.up,
-                                    ToWorld(delta, 0f)),
+                                    ToWorld(delta, 0.0f)),
                                     distance / PoolPhysics.Radius * Mathf.Rad2Deg,
                                     Space.World);
                 }
@@ -632,10 +632,10 @@ namespace Billiards
                     float   along  = Vector2.Dot(to, dir);
                     float   square = capture * capture - (to.sqrMagnitude - along * along);
 
-                    if (along > 0f && square > 0f && along - Mathf.Sqrt(square) < length)
+                    if (along > 0.0f && square > 0.0f && along - Mathf.Sqrt(square) < length)
                     {
                         hit    = -1;
-                        length = Mathf.Max(0f, along - Mathf.Sqrt(square));
+                        length = Mathf.Max(0.0f, along - Mathf.Sqrt(square));
                         potted = true;
                     }
                 }
@@ -651,12 +651,12 @@ namespace Billiards
                 }
 
                 // Same rebound as the simulation: the cushion takes some speed off the reversed axis.
-                if (Mathf.Abs(point.x) >= x - 0.001f && dir.x * point.x > 0f)
+                if (Mathf.Abs(point.x) >= x - 0.001f && dir.x * point.x > 0.0f)
                 {
                     dir.x *= -Table.CushionBounce;
                 }
 
-                if (Mathf.Abs(point.y) >= y - 0.001f && dir.y * point.y > 0f)
+                if (Mathf.Abs(point.y) >= y - 0.001f && dir.y * point.y > 0.0f)
                 {
                     dir.y *= -Table.CushionBounce;
                 }
@@ -674,7 +674,7 @@ namespace Billiards
         // Distance a ball centre can travel before touching a cushion or another ball (hit = -1 for none).
         private float Travel(Vector2 origin, Vector2 dir, int skip, out int hit)
         {
-            float length = 40f;
+            float length = 40.0f;
             hit          = -1;
 
             if (Mathf.Abs(dir.x) > 0.0001f)
@@ -720,7 +720,7 @@ namespace Billiards
                 UpdateAimAids(false);
                 UpdateGlows();
 
-                hud.Refresh(Rules, Table, aimBall, shotRunning, power);
+                hud.Refresh(Rules, Table, aimBall, shotRunning, power, Rules.RacksWon[0], Rules.RacksWon[1], Mathf.RoundToInt(GameSettings.Get(Setting.RacksToWin)));
 
                 return;
             }
@@ -768,7 +768,7 @@ namespace Billiards
             UpdateAimAids(aiming);
             UpdateGlows();
 
-            hud.Refresh(Rules, Table, aimBall, shotRunning, power);
+            hud.Refresh(Rules, Table, aimBall, shotRunning, power, Rules.RacksWon[0], Rules.RacksWon[1], Mathf.RoundToInt(GameSettings.Get(Setting.RacksToWin)));
 
         }   // Update()
 
@@ -872,4 +872,4 @@ namespace Billiards
 
     }   // class PoolGame
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Editor

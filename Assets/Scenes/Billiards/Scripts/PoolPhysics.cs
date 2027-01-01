@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 
-namespace Billiards
+namespace Assets.Scenes.Billiards.Scripts
 {
     public sealed class Ball
     {
@@ -50,9 +50,9 @@ namespace Billiards
 
 
 
-        private const float Drag          = 0.25f;
-        private const float StopSpeed     = 0.05f;
-        private const int   Substeps      = 16;
+        private const float Drag      = 0.25f;
+        private const float StopSpeed = 0.05f;
+        private const int   Substeps  = 16;
 
 
 
@@ -303,4 +303,4 @@ namespace Billiards
 
     }   // class PoolPhysics
 
-}   // namespace Billiards
+}   // namespace Assets.Scenes.Billiards.Scripts
