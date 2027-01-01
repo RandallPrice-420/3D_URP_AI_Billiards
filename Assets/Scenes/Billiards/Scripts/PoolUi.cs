@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -235,12 +236,11 @@ namespace Billiards
             switch (tab)
             {
                 case 0:
-                    SliderRow(ref y, "Master  Volume", Setting.MasterVolume, 0f, 1f, v => $"{v:P0}");
-                    SliderRow(ref y, "Effects  Volume", Setting.EffectsVolume, 0f, 1f, v => $"{v:P0}");
+                    VolumeRow(ref y, "Master  Volume", Setting.MasterVolume, () => game.Audio.Button());
+                    VolumeRow(ref y, "Effects  Volume", Setting.EffectsVolume, () => game.Audio.PlayRandomEffect());
                     ToggleRow(ref y, "Music", Setting.Music);
                     SliderRow(ref y, "Music  Volume", Setting.MusicVolume, 0f, 1f, v => $"{v:P0}");
-                    StepRow(ref y, "Music  Track", Setting.MusicTrack, 0, theme.tracks.Length,
-                              v => v == 0 ? "Random" : theme.tracks[v - 1].name.Replace('_', ' '));
+                    MusicTrackRow(ref y);
                     break;
 
                 case 1:
@@ -553,6 +553,52 @@ namespace Billiards
             }
 
         }   // Show()
+
+
+
+        private void VolumeRow(ref float y, string name, Setting setting, Action test)
+        {
+            RowLabel(y, name);
+
+            Slider slider = UiKit.Slider(theme, rows, new Vector2(100f, y), 340f, 0f, 1f, GameSettings.Get(setting));
+            Text value = UiKit.Label(theme, rows, $"{slider.value:P0}", 30, new Vector2(390f, y), new Vector2(180f, 50f));
+            value.color = UiKit.Gold;
+
+            slider.onValueChanged.AddListener(v =>
+            {
+                value.text = $"{v:P0}";
+                GameSettings.Set(setting, v);
+                ApplySettings();
+            });
+
+            Button(rows, "TEST", new Vector2(520f, y), new Vector2(90f, 55f), test);
+
+            y -= rowStep;
+
+        }   // VolumeRow()
+
+
+        private void MusicTrackRow(ref float y)
+        {
+            RowLabel(y, "Music  Track");
+
+            var options = new List<string> { "Random" };
+            foreach (AudioClip track in theme.tracks)
+            {
+                options.Add(track.name.Replace('_', ' '));
+            }
+
+            int current = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(Setting.MusicTrack)), 0, theme.tracks.Length);
+
+            UiPicker.Create(theme, rows, new Vector2(100f, y), new Vector2(420f, 60f), options, current, index =>
+            {
+                GameSettings.Set(Setting.MusicTrack, index);
+                ApplySettings();
+            });
+
+            y -= rowStep + 20f;
+
+        }   // MusicTrackRow()
 
 
         private void SliderRow(ref float y, string name, Setting setting, float min, float max, Func<float, string> format)

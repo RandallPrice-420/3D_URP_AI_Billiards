@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 
 namespace Billiards
@@ -51,6 +53,25 @@ namespace Billiards
         public void Pocket() => Play(pocket, 1.0f);
         public void Strike(float power) => Play(strike, 0.3f + 0.7f * power);
         public void Scratch() => Play(scratch, 1.0f);
+
+        public void PlayRandomEffect()
+        {
+            int pick = Random.Range(0, 9);
+
+            switch (pick)
+            {
+                case 0: Boom(); break;
+                case 1: Button(); break;
+                case 2: Click(15f); break;
+                case 3: Cushion(15f); break;
+                case 4: Foul(); break;
+                case 5: Launch(); break;
+                case 6: Pocket(); break;
+                case 7: Scratch(); break;
+                default: Strike(0.7f); break;
+            }
+
+        }   // PlayRandomEffect()
 
 
         public void MatchWin()
