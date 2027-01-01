@@ -1,7 +1,8 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
-
 
 namespace Billiards
 {
@@ -9,13 +10,13 @@ namespace Billiards
     public static class UiKit
     {
 
-        // Text palette.
-        public static readonly Color   Cream  = new(1.00f, 0.94f, 0.72f);
-        public static readonly Color   Gold   = new(1.00f, 0.82f, 0.25f);
-        public static readonly Color   Mint   = new(0.55f, 1.00f, 0.72f);
-        public static readonly Color   Sky    = new(0.55f, 0.88f, 1.00f);
         public static readonly Vector2 Center = new(0.5f, 0.5f);
 
+        // Text palette.
+        public static readonly Color Gold  = new(1f,    0.82f, 0.25f);
+        public static readonly Color Sky   = new(0.55f, 0.88f, 1f);
+        public static readonly Color Mint  = new(0.55f, 1f,    0.72f);
+        public static readonly Color Cream = new(1f,    0.94f, 0.72f);
 
 
         public static Canvas NewCanvas(Transform parent, string name, int order)
@@ -28,12 +29,10 @@ namespace Billiards
             canvas.sortingOrder = order;
 
             CanvasScaler scaler        = go.GetComponent<CanvasScaler>();
-            scaler.matchWidthOrHeight  = 0.5f;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
 
             return canvas;
-
         }   // NewCanvas()
 
 
@@ -48,13 +47,12 @@ namespace Billiards
             image.sprite = sprite;
 
             RectTransform rect = image.rectTransform;
-            rect.anchorMax     = Vector2.one;
             rect.anchorMin     = Vector2.zero;
-            rect.offsetMax     = Vector2.zero;
+            rect.anchorMax     = Vector2.one;
             rect.offsetMin     = Vector2.zero;
+            rect.offsetMax     = Vector2.zero;
 
             return go;
-
         }   // Screen()
 
 
@@ -62,15 +60,14 @@ namespace Billiards
         {
             Image image = new GameObject("Panel", typeof(Image)).GetComponent<Image>();
             image.color                   = colour;
-            image.pixelsPerUnitMultiplier = 2f;
             image.sprite                  = sprite;
             image.type                    = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 2f;
             image.transform.SetParent(parent, false);
 
             Place(image.rectTransform, anchor, position, size);
 
             return image;
-
         }   // Panel()
 
 
@@ -79,6 +76,7 @@ namespace Billiards
         {
             Text label = new GameObject("Label", typeof(Text)).GetComponent<Text>();
 
+            label.transform.SetParent(parent, false);
             label.alignment          = alignment;
             label.color              = Sky;
             label.font               = theme.font;
@@ -87,19 +85,16 @@ namespace Billiards
             label.raycastTarget      = false;
             label.text               = text;
             label.verticalOverflow   = VerticalWrapMode.Overflow;
-            label.transform.SetParent(parent, false);
-
             Place(label.rectTransform, Center, position, size);
 
             return label;
-
         }   // Label()
 
 
         public static void Title(UiTheme theme, Transform parent, string text, Vector2 position, float width)
         {
-            Image image = Panel(parent, theme.title,     theme.accent, Center, position,     new Vector2(width, 90f));
-            Text  label = Label(theme,  image.transform, text,         75,     Vector2.zero, new Vector2(width, 90f));
+            Image image = Panel(parent, theme.title, theme.accent, Center, position, new Vector2(width, 90f));
+            Text  label = Label(theme, image.transform, text, 50, Vector2.zero, new Vector2(width, 90f));
 
             label.color = Gold;
             Outline outline        = label.gameObject.AddComponent<Outline>();
@@ -129,7 +124,6 @@ namespace Billiards
             caption.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.8f);
 
             return button;
-
         }   // Button()
 
 
@@ -146,13 +140,12 @@ namespace Billiards
                 return new Color(0.65f, 0.35f, 1f);
             }
 
-            if (text == "QUIT" || text == "MAIN  MENU")
+            if (text == "QUIT" || text == "MAIN MENU")
             {
                 return new Color(1f, 0.28f, 0.3f);
             }
 
-            return (text == "RESTART  RACK") ? new Color(1f, 0.55f, 0.1f) : theme.accent;
-
+            return (text == "RESTART RACK") ? new Color(1f, 0.55f, 0.1f) : theme.accent;
         }   // ButtonColour()
 
 
@@ -177,7 +170,6 @@ namespace Billiards
             handle.rectTransform.sizeDelta = new Vector2(30f, 0f);
 
             return slider;
-
         }   // Slider()
 
 
@@ -187,21 +179,49 @@ namespace Billiards
             Image check = Panel(box.transform, null, theme.accent, Center, Vector2.zero, new Vector2(26f, 26f));
             var   toggle = box.gameObject.AddComponent<Toggle>();
 
+            toggle.targetGraphic = box;
             toggle.graphic       = check;
             toggle.isOn          = !value;    // Forces the checkmark to match the value.
             toggle.isOn          = value;
-            toggle.targetGraphic = box;
 
             return toggle;
 
         }   // Toggle()
 
 
+        public static Dropdown Dropdown(UiTheme theme, Transform parent, Vector2 position, Vector2 size, List<string> options, int initialIndex, UnityAction<int> onValueChanged)
+        {
+            var go = new GameObject("Dropdown", typeof(RectTransform), typeof(CanvasGroup), typeof(Dropdown));
+            go.transform.SetParent(parent, false);
+            var dropdown = go.GetComponent<Dropdown>();
+
+            dropdown.options = new List<Dropdown.OptionData>();
+            foreach (string option in options)
+            {
+                dropdown.options.Add(new Dropdown.OptionData { text = option });
+            }
+
+            RectTransform rectTransform = (RectTransform)dropdown.GetComponent<Transform>();    
+            rectTransform.sizeDelta = size;
+            rectTransform.anchoredPosition = position;
+
+            // Add a label above the dropdown
+            Text label = Label(theme, go.transform, "", 30, Vector2.zero, size);
+            label.alignment = TextAnchor.UpperCenter;
+
+            // Handle value changed
+            dropdown.onValueChanged.AddListener(onValueChanged);
+
+            return dropdown;
+
+        }   // Dropdown()
+
+
         public static void Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
         {
-            rect.anchoredPosition = position;
-            rect.anchorMax        = anchor;
             rect.anchorMin        = anchor;
+            rect.anchorMax        = anchor;
+            rect.anchoredPosition = position;
             rect.pivot            = anchor;
             rect.sizeDelta        = size;
 

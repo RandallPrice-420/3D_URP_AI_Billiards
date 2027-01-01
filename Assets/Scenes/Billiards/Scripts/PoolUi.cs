@@ -31,48 +31,48 @@ namespace Billiards
             "Persian  Palace", "Hotel  Lounge", "Cozy  Pub", "Grand  Library", "Collectors  Room", "Neon  Arcade"
         };
 
-        private const float     ResultDelay   = 1.5f;
-        private const float     SplashSeconds = 120.0f;         // 3.5f;
+        private const float ResultDelay = 1.5f;
+        private const float SplashSeconds = 120.0f;         // 3.5f;
 
-        private readonly int [] coins         = new int[2];
-        private readonly int [] score         = new int[2];
-        private readonly Text[] tabCaptions   = new Text[5];
+        private readonly int[] coins = new int[2];
+        private readonly int[] score = new int[2];
+        private readonly Text[] tabCaptions = new Text[5];
 
-        private int             breaker;
-        private Transform       canvas;
-        private PoolGame        game;
-        private int             matchAward;
-        private Page            page;
-        private int             rackAward;
-        private bool            coinsShown;    // The falling coins only play once per win.
-        private bool            rackScored;
-        private RectTransform   rows;
-        private float           rowStep       = 75f;
-        private GameObject      screen;
-        private Page            settingsReturn;
-        private int             tab;
-        private UiTheme         theme;
-        private float           timer;
-        private bool            wasBallInHand;
+        private int breaker;
+        private Transform canvas;
+        private PoolGame game;
+        private int matchAward;
+        private Page page;
+        private int rackAward;
+        private bool coinsShown;    // The falling coins only play once per win.
+        private bool rackScored;
+        private RectTransform rows;
+        private float rowStep = 75f;
+        private GameObject screen;
+        private Page settingsReturn;
+        private int tab;
+        private UiTheme theme;
+        private float timer;
+        private bool wasBallInHand;
 
 
 
         // Shower of coins over the screen, plus a counter for the coins just won.
         private void AddCoins(Transform window, float counterY, float rowY, bool showRow, int award, int shower)
         {
-            Text counter          = UiKit.Label(theme, window, "", 46, new Vector2(0f, counterY), new Vector2(600f, 56f));
-            counter.color         = UiKit.Gold;
+            Text counter = UiKit.Label(theme, window, "", 46, new Vector2(0f, counterY), new Vector2(600f, 56f));
+            counter.color = UiKit.Gold;
 
-            UiCoins effect        = screen.AddComponent<UiCoins>();
-            effect.award          = award;
-            effect.counter        = counter;
-            effect.rowParent      = showRow ? window : null;
-            effect.rowY           = rowY;
-            effect.shower         = shower;
+            UiCoins effect = screen.AddComponent<UiCoins>();
+            effect.award = award;
+            effect.counter = counter;
+            effect.rowParent = showRow ? window : null;
+            effect.rowY = rowY;
+            effect.shower = shower;
             effect.minimumSeconds = showRow ? 3f : 5f;    // Only the rack screen lines coins up.
-            effect.sound          = game.Audio;
-            effect.alreadyShown   = coinsShown;
-            coinsShown            = true;
+            effect.sound = game.Audio;
+            effect.alreadyShown = coinsShown;
+            coinsShown = true;
 
         }   // AddCoins()
 
@@ -80,8 +80,8 @@ namespace Billiards
         private void ApplySettings()
         {
             GameSettings.ApplyDisplay();
-            game.Audio  .ApplyVolumes();
-            game        .ApplySettings();
+            game.Audio.ApplyVolumes();
+            game.ApplySettings();
 
             PoolTableLook look = GetComponent<PoolTableLook>();
 
@@ -95,7 +95,7 @@ namespace Billiards
 
         private void Banner(string text, Color colour)
         {
-            Text label   = UiKit.Label(theme, canvas, text, 140, Vector2.zero, new Vector2(1200f, 200f));
+            Text label = UiKit.Label(theme, canvas, text, 140, Vector2.zero, new Vector2(1200f, 200f));
             label.color = colour;
 
             label.gameObject.AddComponent<Outline>().effectDistance = new Vector2(4f, -4f);
@@ -119,19 +119,19 @@ namespace Billiards
         {
             Transform window = Window(NewScreen(true), new Vector2(760f, 400f));
 
-            UiKit.Title(theme, window, "ARE  YOU  SURE?",      new Vector2(0f, 100f), 620f);
+            UiKit.Title(theme, window, "ARE  YOU  SURE?", new Vector2(0f, 100f), 620f);
             UiKit.Label(theme, window, "Quit  the  game?", 38, new Vector2(0f, 0f), new Vector2(600f, 60f));
 
-            Button(window, "QUIT",   new Vector2(-170f, -110f), new Vector2(300f, 85f), Quit);
-            Button(window, "CANCEL", new Vector2( 170f, -110f), new Vector2(300f, 85f), () => Show(Page.Menu));
+            Button(window, "QUIT", new Vector2(-170f, -110f), new Vector2(300f, 85f), Quit);
+            Button(window, "CANCEL", new Vector2(170f, -110f), new Vector2(300f, 85f), () => Show(Page.Menu));
 
         }   // BuildConfirmQuit()
 
 
         private void BuildMatchOver()
         {
-            Transform root   = NewScreen(true);
-            int       winner = game.Rules.Winner;
+            Transform root = NewScreen(true);
+            int winner = game.Rules.Winner;
 
             // Fireworks sit between the background and the window.
             var sky = new GameObject("Fireworks", typeof(RectTransform));
@@ -142,7 +142,7 @@ namespace Billiards
 
             Transform window = Window(root, new Vector2(900f, 580f));
 
-            Text result  = UiKit.Label(theme, window, "VICTORY", 80, new Vector2(0f, 200f), new Vector2(700f, 100f));
+            Text result = UiKit.Label(theme, window, "VICTORY", 80, new Vector2(0f, 200f), new Vector2(700f, 100f));
             result.color = PoolHud.PlayerColors[winner];
 
             UiKit.Label(theme, window, $"Player {2 - winner}:   Better  luck  next  time", 34, new Vector2(0f, 120f), new Vector2(800f, 50f));
@@ -153,8 +153,8 @@ namespace Billiards
             AddCoins(window, -30f, 0f, false, rackAward + matchAward, 90);
 
             Button(window, "PLAY  AGAIN", new Vector2(-280f, -200f), new Vector2(260f, 85f), NewMatch);
-            Button(window, "SETTINGS",    new Vector2(   0f, -200f), new Vector2(260f, 85f), () => OpenSettings(Page.MatchOver));
-            Button(window, "MAIN  MENU",  new Vector2( 280f, -200f), new Vector2(260f, 85f), () => Show(Page.Menu));
+            Button(window, "SETTINGS", new Vector2(0f, -200f), new Vector2(260f, 85f), () => OpenSettings(Page.MatchOver));
+            Button(window, "MAIN  MENU", new Vector2(280f, -200f), new Vector2(260f, 85f), () => Show(Page.Menu));
 
         }   // BuildMatchOver()
 
@@ -166,11 +166,11 @@ namespace Billiards
             UiKit.Title(theme, root, "BILLIARDS", new Vector2(0f, 300f), 800f);
 
             Transform window = Window(root, new Vector2(640f, 500f));
-            Vector2   size   = new(380f, 90f);
+            Vector2 size = new(380f, 90f);
 
-            Button(window, "PLAY",     new Vector2(0f,  120f), size, NewMatch);
-            Button(window, "SETTINGS", new Vector2(0f,    0f), size, () => OpenSettings(Page.Menu));
-            Button(window, "QUIT",     new Vector2(0f, -120f), size, () => Show(Page.ConfirmQuit));
+            Button(window, "PLAY", new Vector2(0f, 120f), size, NewMatch);
+            Button(window, "SETTINGS", new Vector2(0f, 0f), size, () => OpenSettings(Page.Menu));
+            Button(window, "QUIT", new Vector2(0f, -120f), size, () => Show(Page.ConfirmQuit));
 
         }   // BuildMenu()
 
@@ -178,14 +178,14 @@ namespace Billiards
         private void BuildPause()
         {
             Transform window = Window(NewScreen(false), new Vector2(640f, 660f));
-            Vector2   size   = new(400f, 85f);
+            Vector2 size = new(400f, 85f);
 
             UiKit.Title(theme, window, "PAUSED", new Vector2(0f, 240f), 500f);
 
-            Button(window, "RESUME",        new Vector2(0f,  110f), size, () => Show(Page.Playing));
-            Button(window, "RESTART  RACK", new Vector2(0f,    5f), size, NewRack);
-            Button(window, "SETTINGS",      new Vector2(0f, -100f), size, () => OpenSettings(Page.Pause));
-            Button(window, "MAIN  MENU",    new Vector2(0f, -205f), size, () => Show(Page.Menu));
+            Button(window, "RESUME", new Vector2(0f, 110f), size, () => Show(Page.Playing));
+            Button(window, "RESTART  RACK", new Vector2(0f, 5f), size, NewRack);
+            Button(window, "SETTINGS", new Vector2(0f, -100f), size, () => OpenSettings(Page.Pause));
+            Button(window, "MAIN  MENU", new Vector2(0f, -205f), size, () => Show(Page.Menu));
 
         }   // BuildPause()
 
@@ -193,7 +193,7 @@ namespace Billiards
         private void BuildRackOver()
         {
             Transform window = Window(NewScreen(false), new Vector2(1000f, 700f));
-            int       winner = game.Rules.Winner;
+            int winner = game.Rules.Winner;
 
             UiKit.Title(theme, window, $"Player  {winner + 1}  Wins  Rack  !", new Vector2(0f, 260f), 900f);
             UiKit.Label(theme, window, $"Player  {2 - winner}  loses  this  one", 36, new Vector2(0f, 170f), new Vector2(800f, 50f));
@@ -209,8 +209,8 @@ namespace Billiards
                 NewRack();
             });
 
-            Button(window, "SETTINGS",   new Vector2(   0f, -240f), new Vector2(270f, 85f), () => OpenSettings(Page.RackOver));
-            Button(window, "MAIN  MENU", new Vector2( 290f, -240f), new Vector2(270f, 85f), () => Show(Page.Menu));
+            Button(window, "SETTINGS", new Vector2(0f, -240f), new Vector2(270f, 85f), () => OpenSettings(Page.RackOver));
+            Button(window, "MAIN  MENU", new Vector2(290f, -240f), new Vector2(270f, 85f), () => Show(Page.Menu));
 
         }   // BuildRackOver()
 
@@ -235,27 +235,27 @@ namespace Billiards
             switch (tab)
             {
                 case 0:
-                    SliderRow(ref y, "Master  Volume",       Setting.MasterVolume,  0f, 1f, v => $"{v:P0}");
-                    SliderRow(ref y, "Effects  Volume",      Setting.EffectsVolume, 0f, 1f, v => $"{v:P0}");
-                    ToggleRow(ref y, "Music",                Setting.Music);
-                    SliderRow(ref y, "Music  Volume",        Setting.MusicVolume,   0f, 1f, v => $"{v:P0}");
-                    StepRow  (ref y, "Music  Track",         Setting.MusicTrack,    0, theme.tracks.Length,
+                    SliderRow(ref y, "Master  Volume", Setting.MasterVolume, 0f, 1f, v => $"{v:P0}");
+                    SliderRow(ref y, "Effects  Volume", Setting.EffectsVolume, 0f, 1f, v => $"{v:P0}");
+                    ToggleRow(ref y, "Music", Setting.Music);
+                    SliderRow(ref y, "Music  Volume", Setting.MusicVolume, 0f, 1f, v => $"{v:P0}");
+                    StepRow(ref y, "Music  Track", Setting.MusicTrack, 0, theme.tracks.Length,
                               v => v == 0 ? "Random" : theme.tracks[v - 1].name.Replace('_', ' '));
                     break;
 
                 case 1:
-                    ToggleRow(ref y, "Full  Screen",         Setting.Fullscreen);
-                    ToggleRow(ref y, "VSync",                Setting.VSync);
-                    StepRow  (ref y, "Graphics  quality",    Setting.Quality, 0, QualitySettings.names.Length - 1,  v => QualitySettings.names[v]);
+                    ToggleRow(ref y, "Full  Screen", Setting.Fullscreen);
+                    ToggleRow(ref y, "VSync", Setting.VSync);
+                    StepRow(ref y, "Graphics  quality", Setting.Quality, 0, QualitySettings.names.Length - 1, v => QualitySettings.names[v]);
                     ToggleRow(ref y, "Start  in  Top  View", Setting.TopDownStart);
                     break;
 
                 case 2:
-                    SliderRow(ref y, "Ball  Speed",          Setting.BallSpeed,  0.5f,  1.5f, v => $"{v:F2}x");
-                    SliderRow(ref y, "Cue  Stick  Power",    Setting.CuePower,    40f,  110f, v => $"{v / 75f:P0}");
-                    SliderRow(ref y, "Ball  Bounciness",     Setting.BallBounce, 0.7f,    1f, v => $"{v:F2}");
-                    SliderRow(ref y, "Rail  Bounciness",     Setting.RailBounce, 0.5f, 0.95f, v => $"{v:F2}");
-                    SliderRow(ref y, "Cloth  Friction",      Setting.Friction,     1f,    5f, v => $"{v:F1}");
+                    SliderRow(ref y, "Ball  Speed", Setting.BallSpeed, 0.5f, 1.5f, v => $"{v:F2}x");
+                    SliderRow(ref y, "Cue  Stick  Power", Setting.CuePower, 40f, 110f, v => $"{v / 75f:P0}");
+                    SliderRow(ref y, "Ball  Bounciness", Setting.BallBounce, 0.7f, 1f, v => $"{v:F2}");
+                    SliderRow(ref y, "Rail  Bounciness", Setting.RailBounce, 0.5f, 0.95f, v => $"{v:F2}");
+                    SliderRow(ref y, "Cloth  Friction", Setting.Friction, 1f, 5f, v => $"{v:F1}");
                     break;
 
                 case 4:
@@ -263,14 +263,14 @@ namespace Billiards
                     break;
 
                 default:
-                    StepRow  (ref y, "Racks  to  Win",       Setting.RacksToWin, 1, 5, v => v.ToString());
-                    ToggleRow(ref y, "Aim  Line",            Setting.AimLine);
-                    ToggleRow(ref y, "Target  Line",         Setting.TargetLine);
-                    StepRow  (ref y, "Cushion  Bounces",     Setting.AimBounces, 0, 4, v => v.ToString());
-                    ToggleRow(ref y, "Ball  Glow",           Setting.TargetRings);
-                    SliderRow(ref y, "Aim  Sensitivity",     Setting.AimSensitivity, 0.5f, 4f, v => $"{v:F1}");
-                    CoinRow  (ref y, "Coins  per  Rack",     Setting.RackCoins,  Setting.RackCoinsMin,  Setting.RackCoinsMax);
-                    CoinRow  (ref y, "Coins  per  Match",    Setting.MatchCoins, Setting.MatchCoinsMin, Setting.MatchCoinsMax);
+                    StepRow(ref y, "Racks  to  Win", Setting.RacksToWin, 1, 5, v => v.ToString());
+                    ToggleRow(ref y, "Aim  Line", Setting.AimLine);
+                    ToggleRow(ref y, "Target  Line", Setting.TargetLine);
+                    StepRow(ref y, "Cushion  Bounces", Setting.AimBounces, 0, 4, v => v.ToString());
+                    ToggleRow(ref y, "Ball  Glow", Setting.TargetRings);
+                    SliderRow(ref y, "Aim  Sensitivity", Setting.AimSensitivity, 0.5f, 4f, v => $"{v:F1}");
+                    CoinRow(ref y, "Coins  per  Rack", Setting.RackCoins, Setting.RackCoinsMin, Setting.RackCoinsMax);
+                    CoinRow(ref y, "Coins  per  Match", Setting.MatchCoins, Setting.MatchCoinsMin, Setting.MatchCoinsMax);
                     break;
             }
 
@@ -289,11 +289,11 @@ namespace Billiards
 
                 Button tabButton = UiKit.Button(theme, window, Tabs[i], new Vector2(-440f + i * 220f, 275f),
                                                 new Vector2(205f, 70f), () =>
-                {
-                    game.Audio.Button();
-                    tab = index;
-                    BuildRows();
-                });
+                                                {
+                                                    game.Audio.Button();
+                                                    tab = index;
+                                                    BuildRows();
+                                                });
 
                 tabCaptions[i] = tabButton.GetComponentInChildren<Text>();
             }
@@ -319,8 +319,8 @@ namespace Billiards
         {
             Transform root = NewScreen(true);
 
-            UiKit.Title(theme, root, "BILLIARDS",                      new Vector2(0f,  300f), 900f);
-            UiKit.Label(theme, root, "8-BALL  -  TWO  PLAYERS",    40, new Vector2(0f,  200f), new Vector2(900f, 60f));
+            UiKit.Title(theme, root, "BILLIARDS", new Vector2(0f, 300f), 900f);
+            UiKit.Label(theme, root, "8-BALL  -  TWO  PLAYERS", 40, new Vector2(0f, 200f), new Vector2(900f, 60f));
             UiKit.Label(theme, root, "Press  any  key  to  start", 40, new Vector2(0f, -300f), new Vector2(600f, 50f));
 
         }   // BuildSplash()
@@ -339,7 +339,7 @@ namespace Billiards
             }
 
             var preview = new GameObject("Preview", typeof(RawImage)).GetComponent<RawImage>();
-            var swatch  = UiKit.Panel(rows, null, Color.clear, UiKit.Center, new Vector2(390f, 165f), new Vector2(60f, 60f));
+            var swatch = UiKit.Panel(rows, null, Color.clear, UiKit.Center, new Vector2(390f, 165f), new Vector2(60f, 60f));
 
             preview.transform.SetParent(rows, false);
             preview.raycastTarget = false;
@@ -360,9 +360,9 @@ namespace Billiards
                 return (index == 0) ? "Default" : $"Style {index}";
             }
 
-            StepRow(ref y, "Felt color",  Setting.FeltColor,  0, look.feltColors.Length, FeltName);
-            StepRow(ref y, "Table style", Setting.TableStyle, 0, look.skins.Length,      StyleName);
-            StepRow(ref y, "Room",        Setting.RoomStyle,  0, look.rooms.Length,
+            StepRow(ref y, "Felt color", Setting.FeltColor, 0, look.feltColors.Length, FeltName);
+            StepRow(ref y, "Table style", Setting.TableStyle, 0, look.skins.Length, StyleName);
+            StepRow(ref y, "Room", Setting.RoomStyle, 0, look.rooms.Length,
                     index => (index == 0) ? "Default"
                            : (index <= RoomNames.Length) ? RoomNames[index - 1]
                            : look.rooms[index - 1].name);
@@ -377,22 +377,22 @@ namespace Billiards
         // A coin amount with editable limits. The minimum always stays below the maximum.
         private void CoinRow(ref float y, string name, Setting amount, Setting minimum, Setting maximum)
         {
-            const int Lowest  = 1;
+            const int Lowest = 1;
             const int Highest = 999;
 
             RowLabel(y, name);
 
-            Text       value   = UiKit.Label(theme, rows, "", 30, new Vector2(-30f, y), new Vector2(90f, 50f));
+            Text value = UiKit.Label(theme, rows, "", 30, new Vector2(-30f, y), new Vector2(90f, 50f));
             InputField minimumField = null;
             InputField maximumField = null;
-            value.color        = UiKit.Gold;
+            value.color = UiKit.Gold;
 
             void Show(int current)
             {
-                int low  = Mathf.RoundToInt(GameSettings.Get(minimum));
+                int low = Mathf.RoundToInt(GameSettings.Get(minimum));
                 int high = Mathf.RoundToInt(GameSettings.Get(maximum));
 
-                current    = Mathf.Clamp(current, low, high);
+                current = Mathf.Clamp(current, low, high);
                 value.text = current.ToString();
                 GameSettings.Set(amount, current);
                 minimumField.SetTextWithoutNotify(low.ToString());
@@ -404,7 +404,7 @@ namespace Billiards
             minimumField = NumberField(new Vector2(285f, y), text =>
             {
                 int high = Mathf.RoundToInt(GameSettings.Get(maximum));
-                int low  = int.TryParse(text, out int typed) ? typed : Lowest;
+                int low = int.TryParse(text, out int typed) ? typed : Lowest;
 
                 GameSettings.Set(minimum, Mathf.Clamp(low, Lowest, high - 1));
                 Show(Current());
@@ -412,7 +412,7 @@ namespace Billiards
 
             maximumField = NumberField(new Vector2(475f, y), text =>
             {
-                int low  = Mathf.RoundToInt(GameSettings.Get(minimum));
+                int low = Mathf.RoundToInt(GameSettings.Get(minimum));
                 int high = int.TryParse(text, out int typed) ? typed : Highest;
 
                 GameSettings.Set(maximum, Mathf.Clamp(high, low + 1, Highest));
@@ -420,7 +420,7 @@ namespace Billiards
             });
 
             Button(rows, "<", new Vector2(-110f, y), new Vector2(60f, 55f), () => Show(Current() - 1));
-            Button(rows, ">", new Vector2(  50f, y), new Vector2(60f, 55f), () => Show(Current() + 1));
+            Button(rows, ">", new Vector2(50f, y), new Vector2(60f, 55f), () => Show(Current() + 1));
 
             UiKit.Label(theme, rows, "Min", 28, new Vector2(190f, y), new Vector2(80f, 50f)).color = UiKit.Mint;
             UiKit.Label(theme, rows, "Max", 28, new Vector2(380f, y), new Vector2(80f, 50f)).color = UiKit.Mint;
@@ -433,7 +433,7 @@ namespace Billiards
 
         private void NewMatch()
         {
-            breaker  = 0;
+            breaker = 0;
             coins[0] = 0;
             coins[1] = 0;
             score[0] = 0;
@@ -467,17 +467,17 @@ namespace Billiards
 
         private InputField NumberField(Vector2 position, Action<string> edited)
         {
-            Image box  = UiKit.Panel(rows, null, new Color(0f, 0f, 0f, 0.6f), UiKit.Center, position, new Vector2(100f, 50f));
-            Text  text = UiKit.Label(theme, box.transform, "", 30, Vector2.zero, new Vector2(90f, 46f));
+            Image box = UiKit.Panel(rows, null, new Color(0f, 0f, 0f, 0.6f), UiKit.Center, position, new Vector2(100f, 50f));
+            Text text = UiKit.Label(theme, box.transform, "", 30, Vector2.zero, new Vector2(90f, 46f));
 
-            text.color              = UiKit.Gold;
-            text.supportRichText    = false;
-            text.verticalOverflow   = VerticalWrapMode.Overflow;
+            text.color = UiKit.Gold;
+            text.supportRichText = false;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
 
-            InputField field     = box.gameObject.AddComponent<InputField>();
-            field.textComponent  = text;
-            field.targetGraphic  = box;
-            field.contentType    = InputField.ContentType.IntegerNumber;
+            InputField field = box.gameObject.AddComponent<InputField>();
+            field.textComponent = text;
+            field.targetGraphic = box;
+            field.contentType = InputField.ContentType.IntegerNumber;
             field.characterLimit = 3;
             field.onEndEdit.AddListener(value => edited(value));
 
@@ -513,12 +513,12 @@ namespace Billiards
                                                                    34,
                                                                    new Vector2(-270f, y),
                                                                    new Vector2(420f, 50f),
-                                                                   TextAnchor.MiddleLeft) .color = UiKit.Mint;
-                                           
+                                                                   TextAnchor.MiddleLeft).color = UiKit.Mint;
+
 
         private void Show(Page next)
         {
-            page  = next;
+            page = next;
             timer = 0f;
 
             // The old screen animates away underneath the new one.
@@ -533,18 +533,18 @@ namespace Billiards
                 EventSystem.current.SetSelectedGameObject(null);
             }
 
-            game.SetPlaying   (next == Page.Playing);
+            game.SetPlaying(next == Page.Playing);
             game.SetHudVisible(next == Page.Playing || next == Page.Pause || next == Page.RackOver);
 
             switch (next)
             {
                 case Page.ConfirmQuit: BuildConfirmQuit(); break;
-                case Page.MatchOver  : BuildMatchOver  (); break;
-                case Page.Menu       : BuildMenu       (); break;
-                case Page.Pause      : BuildPause      (); break;
-                case Page.RackOver   : BuildRackOver   (); break;
-                case Page.Settings   : BuildSettings   (); break;
-                case Page.Splash     : BuildSplash     (); break;
+                case Page.MatchOver: BuildMatchOver(); break;
+                case Page.Menu: BuildMenu(); break;
+                case Page.Pause: BuildPause(); break;
+                case Page.RackOver: BuildRackOver(); break;
+                case Page.Settings: BuildSettings(); break;
+                case Page.Splash: BuildSplash(); break;
             }
 
             if (screen != null)
@@ -560,8 +560,8 @@ namespace Billiards
             RowLabel(y, name);
 
             Slider slider = UiKit.Slider(theme, rows, new Vector2(100f, y), 340f, min, max, GameSettings.Get(setting));
-            Text   value  = UiKit.Label (theme, rows, format(slider.value), 30, new Vector2(390f, y), new Vector2(180f, 50f));
-            value.color   = UiKit.Gold;
+            Text value = UiKit.Label(theme, rows, format(slider.value), 30, new Vector2(390f, y), new Vector2(180f, 50f));
+            value.color = UiKit.Gold;
 
             slider.onValueChanged.AddListener(v =>
             {
@@ -577,7 +577,7 @@ namespace Billiards
 
         private void Start()
         {
-            game  = GetComponent<PoolGame>();
+            game = GetComponent<PoolGame>();
             theme = game.Theme;
 
             if (EventSystem.current == null)
@@ -603,27 +603,27 @@ namespace Billiards
         {
             RowLabel(y, name);
 
-            int  current = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(setting)), min, max);
-            Text value   = UiKit.Label(theme, rows, format(current), 30, new Vector2(150f, y), new Vector2(260f, 50f));
-            value.color  = UiKit.Gold;
+            int current = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(setting)), min, max);
+            Text value = UiKit.Label(theme, rows, format(current), 30, new Vector2(150f, y), new Vector2(260f, 50f));
+            value.color = UiKit.Gold;
 
             // Long names, such as music tracks, shrink to fit.
-            value.horizontalOverflow   = HorizontalWrapMode.Wrap;
-            value.verticalOverflow     = VerticalWrapMode   .Truncate;
+            value.horizontalOverflow = HorizontalWrapMode.Wrap;
+            value.verticalOverflow = VerticalWrapMode.Truncate;
             value.resizeTextForBestFit = true;
-            value.resizeTextMaxSize    = 30;
-            value.resizeTextMinSize    = 16;
+            value.resizeTextMaxSize = 30;
+            value.resizeTextMinSize = 16;
 
             void Step(int delta)
             {
-                current    = Mathf.Clamp(current + delta, min, max);
+                current = Mathf.Clamp(current + delta, min, max);
                 value.text = format(current);
                 GameSettings.Set(setting, current);
                 ApplySettings();
             }
 
             Button(rows, "<", new Vector2(-20f, y), new Vector2(70f, 60f), () => Step(-1));
-            Button(rows, ">", new Vector2(320f, y), new Vector2(70f, 60f), () => Step( 1));
+            Button(rows, ">", new Vector2(320f, y), new Vector2(70f, 60f), () => Step(1));
 
             y -= rowStep;
 
@@ -737,10 +737,10 @@ namespace Billiards
             bool matchWon = score[winner] >= Mathf.RoundToInt(GameSettings.Get(Setting.RacksToWin));
 
             // The deciding rack earns both the rack and the match coins.
-            rackAward      = CoinAward(Setting.RackCoins,  Setting.RackCoinsMin,  Setting.RackCoinsMax);
-            matchAward     = matchWon ? CoinAward(Setting.MatchCoins, Setting.MatchCoinsMin, Setting.MatchCoinsMax) : 0;
+            rackAward = CoinAward(Setting.RackCoins, Setting.RackCoinsMin, Setting.RackCoinsMax);
+            matchAward = matchWon ? CoinAward(Setting.MatchCoins, Setting.MatchCoinsMin, Setting.MatchCoinsMax) : 0;
             coins[winner] += rackAward + matchAward;
-            coinsShown     = false;
+            coinsShown = false;
 
             if (matchWon)
             {

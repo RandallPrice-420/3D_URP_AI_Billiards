@@ -1,6 +1,5 @@
 using UnityEngine;
 
-
 namespace Billiards
 {
     // Simplified 8-ball for two players.
@@ -9,40 +8,33 @@ namespace Billiards
         public bool   BallInHand { get; set; }
         public bool   Break      { get; private set; } = true;
         public int    Current    { get; private set; }
+        public int[]  RacksWon   = new int[2];  // Racks won by each player in the match
         public string Message    { get; private set; } = "Player  1  to  break";
         public int    Winner     { get; private set; } = -1;
-
-
 
         // 0 = open table, 1 = solids, 2 = stripes
         private readonly int[] _groups = new int[2];
         private readonly int[] _shots  = new int[2];
 
 
-
         public PoolRules(int firstPlayer = 0)
         {
             Current = firstPlayer;
             Message = $"Player  {firstPlayer + 1}  to  break";
-
         }   // PoolRules()
-
 
 
 
         public void CountShot()      => _shots[Current]++;
 
-
         public int Group(int player) => _groups[player];
-
 
         public static int GroupOf(int number) => (number == 0 || number == 8) ? 0 : number < 8 ? 1 : 2;
 
-        
         public string GroupName(int player)   => _groups[player] == 1 ? " Solids" : _groups[player] == 2 ? " Stripes" : " Open";
 
+        public int Shots(int player) => _shots[player];
 
-        // Balls of the player's group still on the table (0 while the table is open).
         public int Remaining(PoolPhysics table, int player)
         {
             int count = 0;
@@ -56,9 +48,7 @@ namespace Billiards
             }
 
             return count;
-
         }   // Remaining()
-
 
         public void Resolve(PoolPhysics table)
         {
@@ -159,10 +149,8 @@ namespace Billiards
                 Current = other;
             }
 
-            Message = $"Player  {Current + 1}  " + (keepTurn ? " shoots  again" : " to  shoot");
-
+            Message = $"Player  {Current + 1}  " + (keepTurn ? " shoots  again" : "  to  shoot");
         }   // Resolve()
-
 
         static void Respot(PoolPhysics table, int number)
         {
@@ -180,13 +168,7 @@ namespace Billiards
             }
 
             table.Place(number, spot);
-
         }   // Respot()
 
-
-        public int Shots(int player) => _shots[player];
-
-
-    }   // class PoolRules
-
-}   // namespace Billiards
+    }
+}

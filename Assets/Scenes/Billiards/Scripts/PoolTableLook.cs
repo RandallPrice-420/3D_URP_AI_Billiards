@@ -2,7 +2,6 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-
 namespace Billiards
 {
     // One top-view table image, with the positions of its frame edge and cushion line as UVs.
@@ -10,48 +9,42 @@ namespace Billiards
     public sealed class TableSkin
     {
         public Texture2D image;
-        public Vector4   u;    // Left edge, left cushion, right cushion, right edge.
-        public Vector4   v;    // Bottom edge, bottom cushion, top cushion, top edge.
+        public Vector4 u;    // Left edge, left cushion, right cushion, right edge.
+        public Vector4 v;    // Bottom edge, bottom cushion, top cushion, top edge.
     }
-
-
 
     // Applies the chosen felt colour, and wraps the chosen table image around the rails.
     [RequireComponent(typeof(PoolGame))]
     public sealed class PoolTableLook : MonoBehaviour
     {
-        public Material[]    feltColors = new Material[0];
-        public TableSkin[]   skins      = new TableSkin[0];
-        public GameObject[]  rooms      = new GameObject[0];
+        public Material[] feltColors = new Material[0];
+        public TableSkin[] skins = new TableSkin[0];
+        public GameObject[] rooms = new GameObject[0];
 
-        private Color        defaultAmbient;
-        private GameObject   defaultRoom;
-        private GameObject   shownRoom;
-        private int          roomChoice;
+        private Color defaultAmbient;
+        private GameObject defaultRoom;
+        private GameObject shownRoom;
+        private int roomChoice;
 
-        private const float  RailWidth  = 1.4f;
-        private const float  SkinHeight = 0.405f;    // Just above the rails, below the pocket tops.
+        private const float RailWidth = 1.4f;
+        private const float SkinHeight = 0.405f;    // Just above the rails, below the pocket tops.
 
-        private Material     defaultFelt;
-        private Renderer     felt;
-        private Mesh         mesh;
-        private Material     skinMaterial;
+        private Renderer felt;
+        private Material defaultFelt;
         private MeshRenderer skinRenderer;
-
-
+        private Material skinMaterial;
+        private Mesh mesh;
 
         // 0 keeps the original look, otherwise the values are 1-based list positions.
         public void Apply()
         {
             ApplyRoom();
 
-            int colour = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(Setting.FeltColor)),  0, feltColors.Length);
-            int style  = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(Setting.TableStyle)), 0, skins.Length);
+            int colour = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(Setting.FeltColor)), 0, feltColors.Length);
+            int style = Mathf.Clamp(Mathf.RoundToInt(GameSettings.Get(Setting.TableStyle)), 0, skins.Length);
 
-            felt.sharedMaterial  = (colour == 0) ? defaultFelt : feltColors[colour - 1];
+            felt.sharedMaterial = (colour == 0) ? defaultFelt : feltColors[colour - 1];
             skinRenderer.enabled = style > 0;
-
-            ColourGuides(felt.sharedMaterial.GetColor("_BaseColor"));
 
             if (style > 0)
             {
@@ -60,9 +53,7 @@ namespace Billiards
                 skinMaterial.SetTexture("_BaseMap", skin.image);
                 BuildRing(skin);
             }
-
         }   // Apply()
-
 
         // Swaps the scene's own room for a pool hall prefab, only when the choice changes.
         private void ApplyRoom()
@@ -95,9 +86,7 @@ namespace Billiards
             {
                 shownRoom = Instantiate(rooms[choice - 1]);
             }
-
         }   // ApplyRoom()
-
 
         // A 3 x 3 grid with the middle cell left open for the playing surface.
         private void BuildRing(TableSkin skin)
@@ -105,23 +94,36 @@ namespace Billiards
             const float l = PoolPhysics.HalfLength;
             const float w = PoolPhysics.HalfWidth;
 
+            // Create 16 vertices for a 4x4 grid representing the table top with rails
+            var vertices = new Vector3[16];
+            var uvs = new Vector2[16];
+            var normals = new Vector3[16];
+            var triangles = new int[36];  // 12 triangles * 3 indices each
+
             float[] xs = { -l - RailWidth, -l, l, l + RailWidth };
             float[] zs = { -w - RailWidth, -w, w, w + RailWidth };
 
-            var vertices  = new Vector3[16];
-            var uvs       = new Vector2[16];
-            var normals   = new Vector3[16];
-            var    triangles = new int[8 * 6];
-            int          t         = 0;
+            // Generate 16 vertices in a 4x4 grid
+            for (int row = 0; row < 4; row++)
+            {
+                for (int column = 0; column < 4; column++)
+                {
+                    int i = row * 4 + column;
+                    vertices[i] = new Vector3(xs[column], SkinHeight, zs[row]);
+                    // UV coordinates from the table skin - map the texture across the ring
+                    uvs[i] = new Vector2(skin.u[column], skin.v[row]);
+                    normals[i] = Vector3.up;
+                }
+            }
+
+            triangles = new int[8 * 6];
+            int t = 0;
 
             for (int row = 0; row < 4; row++)
             {
                 for (int column = 0; column < 4; column++)
                 {
-                    int i       = row * 4 + column;
-                    vertices[i] = new Vector3(xs[column], SkinHeight, zs[row]);
-                    uvs     [i] = new Vector2(skin.u[column], skin.v[row]);
-                    normals [i] = Vector3.up;
+                    int i = row * 4 + column;
 
                     if (row == 3 || column == 3 || (row == 1 && column == 1))
                     {
@@ -138,13 +140,15 @@ namespace Billiards
             }
 
             mesh.Clear();
-            mesh.vertices  = vertices;
-            mesh.uv        = uvs;
-            mesh.normals   = normals;
+            mesh.vertices = vertices;
+            mesh.uv = uvs;
+            mesh.normals = normals;
             mesh.triangles = triangles;
 
+            // Recalculate bounds and normals
+            mesh.RecalculateBounds();
+            mesh.RecalculateNormals();
         }   // BuildRing()
-
 
         // Picks the two bright or dark colours that stand furthest from the felt.
         private void ColourGuides(Color cloth)
@@ -166,11 +170,10 @@ namespace Billiards
 
             System.Array.Sort(choices, (a, b) => Difference(b).CompareTo(Difference(a)));
 
-            SetGuide("Aim  Guide",    choices[0]);
+            SetGuide("Aim  Guide", choices[0]);
             SetGuide("Target  Guide", choices[1]);
 
         }   // ColourGuides()
-
 
         private void SetGuide(string guideName, Color colour)
         {
@@ -205,15 +208,14 @@ namespace Billiards
 
         }   // SetGuide()
 
-
         private void Start()
         {
             // "Default" is whatever room the scene holds: a placed pool hall prefab, or "Room".
             RoomAmbient placed = FindObjectOfType<RoomAmbient>();
-            defaultRoom        = (placed != null) ? placed.gameObject : GameObject.Find("Room");
-            defaultAmbient     = RenderSettings.ambientLight;
+            defaultRoom = (placed != null) ? placed.gameObject : GameObject.Find("Room");
+            defaultAmbient = RenderSettings.ambientLight;
 
-            felt        = transform.Find("Felt").GetComponent<Renderer>();
+            felt = transform.Find("Felt").GetComponent<Renderer>();
             defaultFelt = felt.sharedMaterial;
 
             var skin = new GameObject("Table Skin", typeof(MeshFilter), typeof(MeshRenderer));
@@ -226,15 +228,12 @@ namespace Billiards
             skinMaterial.SetColor("_BaseColor", Color.white);
             skinMaterial.SetFloat("_Smoothness", 0.1f);
 
-            skinRenderer                   = skin.GetComponent<MeshRenderer>();
+            skinRenderer = skin.GetComponent<MeshRenderer>();
             skinRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            skinRenderer.sharedMaterial    = skinMaterial;
+            skinRenderer.sharedMaterial = skinMaterial;
 
             Apply();
-
         }   // Start()
 
-
     }   // class PoolTableLook
-
-}   // namespace Billiards
+}

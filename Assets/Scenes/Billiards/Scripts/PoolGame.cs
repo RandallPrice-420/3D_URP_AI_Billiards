@@ -57,6 +57,36 @@ namespace Billiards
 
 
 
+        public void AddHudButton(string text, System.Action clicked) => hud.AddButton(text, clicked);
+
+
+        public void ApplySettings()
+        {
+            Table.BallBounce    = GameSettings.Get(Setting.BallBounce);
+            Table.CushionBounce = GameSettings.Get(Setting.RailBounce);
+            Table.RollDecel     = GameSettings.Get(Setting.Friction);
+
+        }   // ApplySettings()
+
+
+        public void SetHudVisible(bool visible) => hud.SetVisible(visible);
+
+
+        // Menus turn input and the simulation off.
+        public void SetPlaying(bool value)
+        {
+            charging = false;
+            playing  = value;
+            power    = 0f;
+
+            if (!value)
+            {
+                Cursor.lockState = CursorLockMode.None;
+            }
+
+        }   // SetPlaying()
+
+
         // Fires the cue ball. Power is 0..1.
         public bool Shoot(Vector2 direction, float strength)
         {
@@ -77,27 +107,6 @@ namespace Billiards
         }   // Shoot()
 
 
-        // Menus turn input and the simulation off.
-        public void SetPlaying(bool value)
-        {
-            charging = false;
-            playing  = value;
-            power    = 0f;
-
-            if (!value)
-            {
-                Cursor.lockState = CursorLockMode.None;
-            }
-
-        }   // SetPlaying()
-
-
-        public void SetHudVisible(bool visible) => hud.SetVisible(visible);
-
-
-        public void AddHudButton(string text, System.Action clicked) => hud.AddButton(text, clicked);
-
-
         public void StartRack(int breaker)
         {
             currentBreaker = breaker;
@@ -106,38 +115,6 @@ namespace Billiards
 
         }   // StartRack()
 
-
-        public void ApplySettings()
-        {
-            Table.BallBounce    = GameSettings.Get(Setting.BallBounce);
-            Table.CushionBounce = GameSettings.Get(Setting.RailBounce);
-            Table.RollDecel     = GameSettings.Get(Setting.Friction);
-
-        }   // ApplySettings()
-
-
-
-        private void Awake()
-        {
-            Audio               = gameObject.AddComponent<PoolAudio>();
-            Audio.SetTracks(theme.tracks);
-
-            baseMaterial        = GraphicsSettings.currentRenderPipeline.defaultMaterial;
-            cam                 = Camera.main;
-            cam.backgroundColor = new Color(0.07f, 0.08f, 0.1f);
-            cam.clearFlags      = CameraClearFlags.SolidColor;
-            cam.nearClipPlane   = 0.1f;
-            Rules               = new PoolRules();
-            Table               = new PoolPhysics();
-
-            BuildTable();
-            BuildBalls();
-            BuildAimAids();
-            BuildGlows();
-            BuildHud();
-            ApplySettings();
-
-        }   // Awake()
 
 
         private void Aim()
@@ -187,6 +164,29 @@ namespace Billiards
 
 
         private Vector2 AimDirection => new(Mathf.Cos(aimAngle), Mathf.Sin(aimAngle));
+
+
+        private void Awake()
+        {
+            Audio               = gameObject.AddComponent<PoolAudio>();
+            Audio.SetTracks(theme.tracks);
+
+            baseMaterial        = GraphicsSettings.currentRenderPipeline.defaultMaterial;
+            cam                 = Camera.main;
+            cam.backgroundColor = new Color(0.07f, 0.08f, 0.1f);
+            cam.clearFlags      = CameraClearFlags.SolidColor;
+            cam.nearClipPlane   = 0.1f;
+            Rules               = new PoolRules();
+            Table               = new PoolPhysics();
+
+            BuildTable();
+            BuildBalls();
+            BuildAimAids();
+            BuildGlows();
+            BuildHud();
+            ApplySettings();
+
+        }   // Awake()
 
 
         private void BuildAimAids()
@@ -264,20 +264,6 @@ namespace Billiards
         }   // BuildBalls()
 
 
-        private void BuildHud()
-        {
-            var textures = new Texture2D[views.Length];
-
-            for (int i = 0; i < views.Length; i++)
-            {
-                textures[i] = (Texture2D)views[i].GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap");
-            }
-
-            hud = new PoolHud(transform, textures, theme);
-
-        }   // BuildHud()
-
-
         // One halo per object ball, shown around the current player's remaining targets.
         private void BuildGlows()
         {
@@ -292,6 +278,20 @@ namespace Billiards
             }
 
         }   // BuildGlows()
+
+
+        private void BuildHud()
+        {
+            var textures = new Texture2D[views.Length];
+
+            for (int i = 0; i < views.Length; i++)
+            {
+                textures[i] = (Texture2D)views[i].GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap");
+            }
+
+            hud = new PoolHud(transform, textures, theme);
+
+        }   // BuildHud()
 
 
         private void BuildTable()
@@ -343,6 +343,33 @@ namespace Billiards
         }   // BuildTable()
 
 
+        // Camera position at the given heading from which all four outer rail corners are on screen.
+        private void FitTable(float yaw, out Vector3 position, out Vector3 look)
+        {
+            const float x = PoolPhysics.HalfLength + 1.4f;
+            const float z = PoolPhysics.HalfWidth  + 1.4f;
+
+            Quaternion rotation = Quaternion.Euler(TablePitch, yaw, 0f);
+            Quaternion toCamera = Quaternion.Inverse(rotation);
+            float      tanY     = Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad) * FitMargin;
+            float      tanX     = tanY * cam.aspect;
+            float      distance = 0f;
+
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 corner = toCamera * new Vector3((i & 1) == 0 ? -x : x, 0.4f, (i & 2) == 0 ? -z : z);
+
+                distance = Mathf.Max(distance,
+                                     Mathf.Abs(corner.x) / tanX - corner.z,
+                                     Mathf.Abs(corner.y) / tanY - corner.z);
+            }
+
+            position = rotation * Vector3.back * distance;
+            look     = Vector3.zero;
+
+        }   // FitTable()
+
+
         private void FixedUpdate()
         {
             if (!playing || !shotRunning)
@@ -371,33 +398,6 @@ namespace Billiards
             Rules.Resolve(Table);
 
         }   // FixedUpdate()
-
-
-        // Camera position at the given heading from which all four outer rail corners are on screen.
-        private void FitTable(float yaw, out Vector3 position, out Vector3 look)
-        {
-            const float x = PoolPhysics.HalfLength + 1.4f;
-            const float z = PoolPhysics.HalfWidth  + 1.4f;
-
-            Quaternion rotation = Quaternion.Euler(TablePitch, yaw, 0f);
-            Quaternion toCamera = Quaternion.Inverse(rotation);
-            float      tanY     = Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad) * FitMargin;
-            float      tanX     = tanY * cam.aspect;
-            float      distance = 0f;
-
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 corner = toCamera * new Vector3((i & 1) == 0 ? -x : x, 0.4f, (i & 2) == 0 ? -z : z);
-
-                distance = Mathf.Max(distance,
-                                     Mathf.Abs(corner.x) / tanX - corner.z,
-                                     Mathf.Abs(corner.y) / tanY - corner.z);
-            }
-
-            position = rotation * Vector3.back * distance;
-            look     = Vector3.zero;
-
-        }   // FitTable()
 
 
         private void LateUpdate()
