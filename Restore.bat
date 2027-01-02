@@ -1,0 +1,22 @@
+git restore -s@ -SW Assets/Scenes/Billiards/Editor/MusicLibrary.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Editor/PoolHallPrefabs.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Editor/RailGlow.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Editor/RoomBuilder.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Editor/TableLibrary.cs
+
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/GameSettings.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/PoolAudio.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/PoolGame.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/PoolHud.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/PoolPhysics.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/PoolRules.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/PoolSynth.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/PoolTableLook.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/PoolUi.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/RoomAmbient.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/RoomOverhead.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/UiCelebration.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/UiKit.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/UiMotion.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/UiPicker.cs
+git restore -s@ -SW Assets/Scenes/Billiards/Scripts/UiTheme.cs

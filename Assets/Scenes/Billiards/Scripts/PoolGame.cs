@@ -1,10 +1,8 @@
-using Assets.Scenes.Billiards.Editor;
-using Assets.Scenes.Billiards.Scripts;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 
-namespace Assets.Scenes.Billiards.Editor
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Builds the table at runtime, reads input and mirrors the simulation.
     public sealed class PoolGame : MonoBehaviour

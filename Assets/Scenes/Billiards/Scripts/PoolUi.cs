@@ -1,4 +1,3 @@
-using Assets.Scenes.Billiards.Scripts;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -6,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 
-namespace Assets.Scenes.Billiards.Editor
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Splash, main menu, settings, pause and result screens, plus the match score.
     [RequireComponent(typeof(PoolGame))]

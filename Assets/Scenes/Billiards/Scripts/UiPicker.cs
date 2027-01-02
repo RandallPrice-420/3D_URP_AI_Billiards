@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -9,9 +8,10 @@ using UnityEngine.UI;
 namespace Assets.Scenes.Billiards.Scripts
 {
     // A themed picker that opens a scrollable list of options when clicked.
+    [RequireComponent(typeof(Text))]
     public sealed class UiPicker : MonoBehaviour, IPointerClickHandler
     {
-        private readonly List<string> options = new List<string>();
+        private readonly List<string> options = new();
 
         private Scrollbar        bar;
         private Text             caption;
@@ -40,7 +40,7 @@ namespace Assets.Scenes.Billiards.Scripts
             selected = Mathf.Clamp(initialIndex, 0, this.options.Count - 1);
             rootRect = (RectTransform)transform;
 
-            Image panel = UiKit.Panel(rootRect.transform, theme.generic, new Color(0.12f, 0.16f, 0.22f, 0.95f), UiKit.Center, Vector2.zero, size);
+            //Image panel = UiKit.Panel(rootRect.transform, theme.generic, new Color(0.12f, 0.16f, 0.22f, 0.95f), UiKit.Center, Vector2.zero, size);
 
             Outline outline        = gameObject.AddComponent<Outline>();
             outline.effectColor    = theme.accent;
@@ -79,7 +79,7 @@ namespace Assets.Scenes.Billiards.Scripts
             popup.AddComponent<CloseOnClick>().picker = this;
             popupRect = (RectTransform)popup.transform;
 
-            GameObject viewportGo = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+            GameObject viewportGo = new("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             viewportGo.transform.SetParent(popup.transform, false);
             RectTransform viewportRect = (RectTransform)viewportGo.transform;
 
@@ -87,7 +87,7 @@ namespace Assets.Scenes.Billiards.Scripts
 
             viewportGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
 
-            GameObject contentGo = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            GameObject contentGo = new("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             contentGo.transform.SetParent(viewportGo.transform, false);
 
             RectTransform contentRect     = (RectTransform)contentGo.transform;
@@ -122,7 +122,8 @@ namespace Assets.Scenes.Billiards.Scripts
             for (int i = 0; i < this.options.Count; i++)
             {
                 int index = i;
-                CreateOption(theme, contentRect, size, this.options[index], () => Choose(index));
+                //CreateOption(theme, contentRect, size, this.options[index], () => Choose(index));
+                CreateOption(theme, contentRect, this.options[index], () => Choose(index));
             }
 
             popup.SetActive(false);
@@ -132,7 +133,7 @@ namespace Assets.Scenes.Billiards.Scripts
 
         private void BuildScrollbar(UiTheme theme, Transform parent, float height)
         {
-            GameObject barGo = new GameObject("Scrollbar", typeof(RectTransform));
+            GameObject barGo = new("Scrollbar", typeof(RectTransform));
             barGo.transform.SetParent(parent, false);
             UiKit.Place((RectTransform)barGo.transform, new Vector2(1f, 0.5f), new Vector2(-10f, 0f), new Vector2(16f, height - 24f));
 
@@ -141,7 +142,7 @@ namespace Assets.Scenes.Billiards.Scripts
             bg.sprite = theme.generic;
             bg.type   = Image.Type.Sliced;
 
-            GameObject handleGo = new GameObject("Handle", typeof(RectTransform));
+            GameObject handleGo = new("Handle", typeof(RectTransform));
             handleGo.transform.SetParent(barGo.transform, false);
             UiKit.Place((RectTransform)handleGo.transform, UiKit.Center, Vector2.zero, new Vector2(12f, 40f));
 
@@ -187,7 +188,7 @@ namespace Assets.Scenes.Billiards.Scripts
         public static UiPicker Create(UiTheme theme, Transform parent, Vector2 position, Vector2 size,
                                       List<string> options, int initialIndex, UnityAction<int> onChanged)
         {
-            GameObject go = new GameObject("Picker", typeof(RectTransform));
+            GameObject go = new("Picker", typeof(RectTransform));
             go.transform.SetParent(parent, false);
             UiKit.Place((RectTransform)go.transform, UiKit.Center, position, size);
 
@@ -199,9 +200,9 @@ namespace Assets.Scenes.Billiards.Scripts
         }   // Create()
 
 
-        private void CreateOption(UiTheme theme, RectTransform content, Vector2 size, string label, System.Action clicked)
+        private void CreateOption(UiTheme theme, RectTransform content, string label, System.Action clicked)
         {
-            GameObject option = new GameObject($"Option {label}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            GameObject option = new($"Option {label}", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             option.transform.SetParent(content, false);
 
             RectTransform optionRect = (RectTransform)option.transform;

@@ -1,11 +1,10 @@
-using Assets.Scenes.Billiards.Scripts;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
 
-namespace Assets.Scenes.Billiards.Editor
+namespace Assets.Scenes.Billiards.Scripts
 {
     // Screen overlay: a panel per player, the aim and turn status, and potted balls.
     public sealed class PoolHud
